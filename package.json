@@ -1,0 +1,18 @@
+{
+  "name": "carecall",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CareCall — doorstep healthcare & elderly care platform (API, web portal, mobile app)",
+  "scripts": {
+    "setup": "npm install --prefix server && npm install --prefix client",
+    "dev:api": "npm run dev --prefix server",
+    "dev:web": "npm run dev --prefix client",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server",
+    "test": "npm test --prefix server",
+    "seed:reset": "npm run seed --prefix server -- --reset"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

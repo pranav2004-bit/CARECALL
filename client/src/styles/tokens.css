@@ -1,0 +1,115 @@
+/*
+ * CareCall design tokens.
+ * Palette: evergreen (trust, calm) + terracotta (warmth, action) on warm paper.
+ * Type: Atkinson Hyperlegible — designed by the Braille Institute for low-vision readers —
+ * for everything people need to read; Fraunces for display headings only.
+ */
+:root {
+  --font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+
+  --bg: #f5f1e9;
+  --bg-deep: #ede6da;
+  --surface: #ffffff;
+  --surface-2: #faf7f1;
+  --surface-sunk: #f1ece3;
+  --ink: #1a2825;
+  --ink-2: #44534f;
+  --ink-3: #5f6d69;
+  --line: #e3dbcd;
+  --line-strong: #cdc1ae;
+
+  --brand: #1d4f45;
+  --brand-hover: #16403a;
+  --brand-2: #2d6b5d;
+  --brand-soft: #e1ece7;
+  --brand-ink: #ffffff;
+
+  --accent: #b9532a;
+  --accent-hover: #9f4421;
+  --accent-soft: #f7e4d9;
+
+  --danger: #b3261e;
+  --danger-hover: #951f19;
+  --danger-soft: #fbe6e3;
+  --warn: #8f5200;
+  --warn-soft: #fcefd6;
+  --ok: #1f6b45;
+  --ok-soft: #dff1e6;
+  --info: #285a87;
+  --info-soft: #e2ecf6;
+
+  --chart-1: #1d4f45;
+  --chart-2: #b9532a;
+  --chart-3: #c9a227;
+  --chart-4: #5f8fb4;
+  --chart-grid: #e6dfd2;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgba(42, 33, 18, 0.06), 0 1px 1px rgba(42, 33, 18, 0.04);
+  --shadow-2: 0 6px 18px -6px rgba(42, 33, 18, 0.16), 0 2px 4px rgba(42, 33, 18, 0.05);
+  --shadow-3: 0 24px 48px -16px rgba(30, 24, 12, 0.28);
+
+  --focus: 0 0 0 3px rgba(185, 83, 42, 0.45);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+
+  --sidebar-w: 256px;
+  --topbar-h: 64px;
+  --bottomnav-h: 68px;
+  --content-max: 1200px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #111816;
+    --bg-deep: #0c1210;
+    --surface: #18211e;
+    --surface-2: #1c2622;
+    --surface-sunk: #141c19;
+    --ink: #ece7de;
+    --ink-2: #c0c8c4;
+    --ink-3: #98a5a0;
+    --line: #2a3632;
+    --line-strong: #3a4843;
+    --brand: #3f9a85;
+    --brand-hover: #4fae98;
+    --brand-2: #79c3ae;
+    --brand-soft: #1d3530;
+    --brand-ink: #071512;
+    --accent: #e0835a;
+    --accent-hover: #ea946d;
+    --accent-soft: #3a2419;
+    --danger: #f0776c;
+    --danger-hover: #f58b81;
+    --danger-soft: #3d1c19;
+    --warn: #e6b052;
+    --warn-soft: #382a12;
+    --ok: #6cc596;
+    --ok-soft: #173326;
+    --info: #86b6e0;
+    --info-soft: #172a3b;
+    --chart-1: #6cc0aa;
+    --chart-2: #e0835a;
+    --chart-3: #d9b84a;
+    --chart-4: #86b6e0;
+    --chart-grid: #26312d;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+    --shadow-3: 0 24px 48px -16px rgba(0, 0, 0, 0.7);
+    color-scheme: dark;
+  }
+}

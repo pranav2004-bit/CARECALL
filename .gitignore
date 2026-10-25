@@ -1,0 +1,12 @@
+node_modules/
+dist/
+server/data/
+server/uploads/
+server/.env
+.env
+*.log
+.DS_Store
+.claude/settings.local.json
+server/data-prod-check/
+server/uploads-prod-check/
+mobile/build/

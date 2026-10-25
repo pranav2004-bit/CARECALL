@@ -1,0 +1,143 @@
+# CareCall — Healthcare comes home
+
+CareCall is a doorstep healthcare and elder-care platform. It brings doctors, nurses, physiotherapists, caregivers, lab technicians, ambulance providers and medical equipment suppliers to patients' homes. It also gives families who live far away a live view of their parents' health.
+
+This repository contains the complete pilot:
+
+| Part | Folder | Built with |
+|---|---|---|
+| API and real-time server | `server/` | Node.js 22+, Express 5, PostgreSQL, Socket.IO |
+| Web portal (patients, families, professionals, operations) | `client/` | React 19, Vite, React Router, Leaflet |
+| Mobile app (patient and caregiver) | `mobile/` | Flutter 3 |
+
+## What it does
+
+- **Home service booking.** Patients book doctor visits, nursing, diagnostics, physiotherapy and senior-living services at prices from the brief. Family members can also book for them. The platform automatically assigns the **nearest verified, available professional** of the right kind.
+- **AI health assistant.** You describe symptoms ("My father has dizziness and high blood pressure") and get an urgency level, the reasons for it, safe first steps and the right service. With the patient's consent it can book the visit automatically, or raise an SOS when the case looks like an emergency. It also understands spoken input (en-IN) in supporting browsers.
+- **Visit workflow.**
+  - The professional starts travel, and the family follows them on a live map with an ETA.
+  - On arrival they check in by GPS, which creates the attendance record.
+  - During the visit they record vitals and write care notes.
+  - They complete the visit with a diagnosis, treatment and prescription.
+  - The prescription goes into the medicine schedule.
+  - The family is notified, and a follow-up is booked with the same professional.
+- **Video consultations.** Peer-to-peer WebRTC calls run in the browser.
+- **Elder monitoring.** Wearables and IoT bridges post readings with a per-device key. Falls, abnormal heart rate, low oxygen, high blood pressure and high blood sugar raise alerts to the family, the care manager and the operations desk.
+- **Emergency SOS.** One tap alerts the family, the care manager, the operations desk and the nearest ambulance provider. The desk can re-dispatch, and the family sees who is coming.
+- **Reminders.** Medicine doses, doctor appointments and diagnostic tests are reminded by app, SMS, WhatsApp and/or voice call, as the patient chooses. A dose still unmarked an hour after it was due is flagged to the family as missed.
+- **Predictive health and digital health twin.** Stroke, cardiac, diabetes-complication, missed-medicine and loneliness indicators are computed from the patient's own data, with every scoring factor shown. Personal baselines and 30-day trend projections are also computed.
+- **Family dashboard.** Shows health status, doctor visits, medication adherence, caregiver attendance and emergency alerts, plus a printable monthly health report.
+- **Caregiver app.** Patient schedule, care notes, vitals recording, GPS tracking, attendance check-in, an earnings dashboard and AI recommendations for each upcoming patient.
+- **Admin dashboard.** Active patients, professional availability, caregiver attendance, emergency cases and revenue analytics. AI insights cover disease trends, senior-care demand, geographic health mapping and service optimisation.
+- **Commerce and partnerships.** Medicine and equipment ordering (prescription items require an uploaded prescription), equipment rentals, Silver/Gold/Platinum care plans with included visits, and enquiry forms for corporate wellness, insurance, diagnostic and pharmacy partners and Home ICU assessments.
+
+`docs/REQUIREMENTS.md` maps every item in the brief to its implementation, including what is **not** done.
+
+## Quick start (development)
+
+Requirements: Node.js 22 or newer. Flutter is only needed for the mobile app. No database server is needed for development: the API uses **PGlite**, which is PostgreSQL compiled to WebAssembly and stored in `server/data/`.
+
+```bash
+npm run setup
+```
+
+```bash
+npm run dev:api
+```
+
+```bash
+npm run dev:web
+```
+
+Open http://localhost:5173. On first start the API loads a **demo dataset**: 8 patients, 19 professionals, 4 family members and 6 months of history. Every demo account uses the password `CareCall@2026`.
+
+| Sign in as | Email | What to try |
+|---|---|---|
+| Patient (75, Bengaluru) | `kamala@carecall.demo` | Health assistant, booking, SOS, medicines, health twin |
+| Son in Dubai | `arjun@carecall.demo` | Family dashboard, monthly report, booking for a parent |
+| Geriatric doctor | `suresh@carecall.demo` | Today's visits, visit workflow, earnings |
+| Nurse and care manager | `deepa@carecall.demo` | Caregiver app, care notes |
+| Ambulance provider | `swift@carecall.demo` | Dispatched emergencies |
+| Operations desk | `admin@carecall.demo` | Admin dashboard, AI insights, emergency console |
+
+The demo people, readings and history are generated by `server/src/db/seed.js`. They are not real patients. The login page shows one-click demo buttons in development, or when you build with `VITE_SHOW_DEMO=true`.
+
+To start again from a clean demo database, stop the API first, then run:
+
+```bash
+npm run seed:reset
+```
+
+## Simulating a wearable
+
+1. Sign in as a patient.
+2. Go to **Health monitor → Connected devices → Connect device** and copy the key.
+3. Run:
+
+```bash
+npm run simulate:device --prefix server -- --key <device key> --scenario fall
+```
+
+The scenarios are `normal`, `fall`, `tachycardia`, `hypoxia` and `hypertension`. Alerts appear live on the family dashboard and in the admin emergency console.
+
+## Mobile app
+
+```bash
+cd mobile
+```
+
+```bash
+flutter run --dart-define=API_URL=http://10.0.2.2:4000
+```
+
+`10.0.2.2` is how the Android emulator reaches your machine. For a web build or iOS simulator use `http://localhost:4000`, and in production use your API URL. Patients get Home (SOS, medicines, visits, readings), Visits (with booking), the Assistant and Health. Professionals get Schedule (with AI recommendations, GPS check-in, live location, vitals, notes and visit completion) and Earnings. Family members and admins are directed to the web portal. See `mobile/README.md`.
+
+## Tests
+
+```bash
+npm test
+```
+
+That command runs **56 API tests** against an in-memory PostgreSQL: auth and access control, nearest-professional matching, the full visit lifecycle, triage, wearable ingestion, alerts and SOS dispatch, medicine and appointment reminders, missed doses, orders, plans, dashboards and real-time sockets including video-call signalling.
+
+```bash
+cd mobile && flutter analyze && flutter test
+```
+
+That runs the Flutter static analysis and widget tests. To check the mobile API client against a running server with demo data, run `dart run tool/api_smoke.dart`.
+
+## Configuration
+
+Copy `server/.env.example` to `server/.env`. Everything is optional in development. In production, `JWT_SECRET` is required, and `DATABASE_URL` should point at a managed PostgreSQL server.
+
+| Feature | Without configuration | To enable |
+|---|---|---|
+| AI triage | Built-in clinical safety rules | `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENT` |
+| SMS / WhatsApp / voice | In-app notifications only. External attempts are logged as `not_configured` (Admin → System). | `TWILIO_*` |
+| Database | Embedded PGlite in `server/data/` | `DATABASE_URL=postgres://…` |
+| Video calls across strict NATs | STUN only | `VITE_TURN_URL`, `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL` at client build time |
+
+Deployment to Azure is described in `docs/DEPLOYMENT.md`, and the system design in `docs/ARCHITECTURE.md`.
+
+## Project layout
+
+```
+server/
+  src/
+    app.js, index.js        Express app, HTTP + Socket.IO bootstrap
+    config.js               Environment configuration
+    db/                     Schema, PGlite/pg driver facade, catalogue, seed
+    middleware/             Auth (cookie or Bearer JWT), validation, errors
+    routes/                 auth, catalog, bookings, triage, health, alerts, records,
+                            family, professional, commerce, admin
+    services/               Matching, triage, risk and health twin, alerts, notifications,
+                            scheduler, real-time, bookings
+  scripts/                  Device simulator, create-admin, production check
+  test/                     node:test suites
+client/src/
+  pages/                    public/, patient/, care/, family/, pro/, admin/
+  components/               App shell, charts, map, shared UI
+  context/                  Auth, socket, toasts, active patient
+mobile/lib/                 Flutter app (api, session, theme, screens)
+docs/                       Architecture, deployment, requirements traceability
+```
