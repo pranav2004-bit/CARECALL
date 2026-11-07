@@ -9,7 +9,7 @@ Each item in the brief is listed with where it lives and its status.
 |---|---|---|
 | Doctors, nurses, physiotherapists, caregivers, lab technicians | Done | Professional accounts (`professional_profiles.kind`), verification by admin, nearest-match assignment, caregiver app |
 | Ambulance providers | Done | `ambulance` professionals. SOS and fall alerts automatically alert the nearest one, and the desk can re-dispatch (`services/alerts.js`, `/admin/alerts`). |
-| Medical equipment suppliers | Partial | Equipment and rentals can be ordered (`products`, `/store`), and the operations desk fulfils them. There are no separate supplier accounts or supplier-side portal. |
+| Medical equipment suppliers | Done | Supplier organisations with a portal login. Equipment orders are routed to a supplier in the patient's city and fulfilled there (confirm → out for delivery → delivered), with commission tracked (`routes/partners.js`). |
 | Focus groups (60+, chronic, post-surgery, bedridden, disabled, home recovery) | Done | Profile fields for conditions and mobility (including bedridden), geriatric matching preference, post-surgery and stroke rehab services |
 
 ## 2. Services offered
@@ -27,9 +27,9 @@ Each item in the brief is listed with where it lives and its status.
 | Brief | Status | Notes |
 |---|---|---|
 | AI health assistant: assesses urgency, recommends action, books doctor if required | Done | `services/triage.js`. Safety rules always run, and Azure OpenAI is merged in when configured (it can never lower the urgency). With consent it books the visit automatically, or raises an SOS for emergencies. Voice input in supporting browsers. **The Azure OpenAI call is implemented but was not run: no credentials were available.** |
-| AI elder monitoring: heart rate, BP, oxygen, sleep, fall detection, via wearables; family receives instant alerts | Done | Device-key ingestion (`POST /api/ingest/vitals`), thresholds, alerts over the app, socket, SMS, WhatsApp and voice. A simulator is included. There is no integration with a specific wearable vendor's cloud, because devices or bridges post to the endpoint. |
+| AI elder monitoring: heart rate, BP, oxygen, sleep, fall detection, via wearables; family receives instant alerts | Done | Device-key ingestion (`POST /api/ingest/vitals`), thresholds (tighter for Home ICU patients), alerts over the app, socket, SMS, WhatsApp and voice. A simulator is included. No specific wearable vendor's cloud is integrated: devices or bridges post to the endpoint. |
 | Predictive health AI: stroke risk, diabetes complications, cardiac issues, medication non-compliance | Partial | Transparent rule-based screening scores with every factor explained (`services/risk.js`). These are not trained ML models, and nothing uses Azure Machine Learning. The UI labels them as screening indicators, not diagnoses. |
-| AI medicine reminder: calls, SMS, WhatsApp, app, for medicines, doctor appointments and diagnostic tests | Done | Per-patient channel choice. Medicine doses are reminded at their time, and missed doses alert family. Appointment and test reminders go out about 2 hours before, with fasting and preparation advice for tests. **SMS, WhatsApp and voice are delivered through Twilio when configured. Without credentials, each attempt is logged as `not_configured` and was not sent.** |
+| AI medicine reminder: calls, SMS, WhatsApp, app, for medicines, doctor appointments and diagnostic tests | Done | Per-patient channel choice; medicine, appointment and test reminders. **SMS, WhatsApp and voice go through Twilio once keys are added; untested without them.** |
 | AI emergency alert: detects falls, abnormal heart rate, panic button; alerts family, care manager, ambulance | Done | `raiseAlert` notifies family, care manager and admins. SOS and falls automatically alert the nearest ambulance. |
 
 ## 4. Mobile app features
@@ -39,14 +39,14 @@ The brief specifies Flutter mobile apps. A Flutter app (`mobile/`) covers the co
 | Patient app feature | Web portal | Flutter app |
 |---|---|---|
 | Home service booking | Done | Done |
-| Video consultation | Done (WebRTC) | Not built (use web) |
-| Digital health records | Done (timeline and uploads) | Not built (use web) |
-| Medicine delivery | Done | Not built (use web) |
+| Video consultation | Done (WebRTC) | Done: the visit screen opens the call in the browser |
+| Digital health records | Done (timeline and uploads) | Done: summary, visit reports, documents (uploads in web) |
+| Medicine delivery | Done | Done: catalogue, cart, prescription choice, orders |
 | AI health assistant | Done | Done |
-| Live doctor tracking | Done (map and ETA) | Status only. The map is in web. |
+| Live doctor tracking | Done (map and ETA) | Done: map and ETA, refreshed every 10 seconds |
 | Emergency SOS | Done | Done (with GPS) |
-| Subscription plans | Done | Not built (use web) |
-| Family monitoring dashboard | Done | Directs family to web |
+| Subscription plans | Done | Done (online payment opens the web portal) |
+| Family monitoring dashboard | Done | Directs family to web (the web portal works on phones) |
 
 | Caregiver app feature | Web portal | Flutter app |
 |---|---|---|
@@ -71,7 +71,7 @@ Health status (stable / keep an eye / needs attention, with reasons), doctor vis
 
 ## 7. Technology stack: see `ARCHITECTURE.md`
 
-React, Flutter, Node.js/Express and PostgreSQL are as specified. **MongoDB is not used** (rationale in ARCHITECTURE.md). Azure: deployment is documented for App Service and Azure Database for PostgreSQL, Azure OpenAI is integrated (unverified without keys), and IoT Hub is supported through the ingestion endpoint. **Azure Health Bot, Azure AI Vision and Azure Machine Learning are not used.**
+React, Flutter, Node.js/Express and PostgreSQL are as specified. **MongoDB is not used** (rationale in ARCHITECTURE.md). Azure: deployment is documented for App Service and Azure Database for PostgreSQL, Azure OpenAI is integrated (unverified without keys), and IoT Hub is supported through the ingestion endpoint. **Azure Health Bot, Azure AI Vision and Azure Machine Learning are not used.** An Azure Bicep template (`infra/main.bicep`) and GitHub Actions workflows (CI and deploy) are included but have not been run.
 
 ## 8. Platform workflow: Done
 
@@ -81,25 +81,25 @@ All nine steps run end to end, covered by `test/workflow.test.js` and verified i
 
 | Brief | Status |
 |---|---|
-| Subscription plans | Done: plans, allowances, care manager, plan history. Payment status is tracked; **no payment gateway is integrated** (payment is collected by UPI or cash and marked as paid by the professional or admin). |
-| Corporate wellness, insurance collaborations | Partial: enquiry capture and admin follow-up only. No corporate or insurer accounts or billing. |
-| Diagnostic partnerships, pharmacy partnerships (commissions) | Partial: partner enquiries and medicine ordering exist. No partner-lab or partner-pharmacy routing or commission accounting. The visit revenue split (80% professional, 20% platform) is computed. |
+| Subscription plans | Done: plans, allowances, care manager, plan history, and **online payment through Razorpay** (checkout, signature verification, webhook). Untested against live Razorpay without keys; tested with Razorpay's API stubbed. |
+| Corporate wellness, insurance collaborations | Done: corporate portal (cover employees' parents by family code, end coverage, monthly invoice); insurer portal (policyholders who added the insurer, monthly statements with amounts only); patients add insurer and policy in their profile. Collecting corporate payments is manual (invoice). |
+| Diagnostic partnerships, pharmacy partnerships (commissions) | Done: lab portal (visits by the lab's technicians, report upload into the patient record), pharmacy portal (routed orders), commission rates per partner and a monthly commission report for the operations desk. |
 
 ## 10. Specialised divisions
 
 | Brief | Status |
 |---|---|
 | Senior Living Support: daily check-in, companion services, meal monitoring, emotional wellness | Done (bookable caregiver services) |
-| Home ICU: oxygen, ventilator, critical-care monitoring | Partial: assessment requests (enquiries) only, plus oxygen-concentrator and hospital-bed rentals. ICU set-up is an offline clinical process. |
+| Home ICU: oxygen, ventilator, critical-care monitoring | Done: assessment → active → closed episodes with a critical-care doctor, ICU nurse and equipment list; ICU vital-sign limits (including low blood pressure); overdue-vitals alerts; ICU services and ventilator and monitor rentals; ICU status on patient, family and care-team screens. |
 | Rehabilitation Center: stroke, orthopaedic, elderly mobility | Done (physiotherapy programmes) |
 
 ## 11. AI innovations
 
 | Brief | Status |
 |---|---|
-| AI fall detection using cameras and wearables, with immediate alerts | Partial: wearable fall events trigger immediate critical alerts and automatic ambulance alerting. **Camera-based detection (computer vision) is not built.** |
+| AI fall detection using cameras and wearables, with immediate alerts | Partial: wearable **and room-camera** fall events trigger immediate critical alerts and automatic ambulance alerting. The computer-vision model itself is not built; it comes from the camera vendor or an Azure AI Vision project. |
 | AI loneliness detection: interaction patterns → video calls, companion visits, family alerts | Done: 14-day contact patterns (visits, calls, family check-ins) and caregiver mood notes. A daily sweep alerts family and recommends calls or companion visits. |
-| AI voice health analysis: cognitive decline, Parkinson's, emotional distress | **Not built.** It needs validated speech-analysis models and clinical data; it is out of scope for this pilot. |
+| AI voice health analysis: cognitive decline, Parkinson's, emotional distress | Partial: voice check-ins measure reading pace, speaking ratio, pauses and pitch variation in the browser (no audio stored), compare with the person's own baseline, and alert family when a change persists. **Not** a validated detector of specific conditions. |
 | Digital health twin: a virtual model of each patient that predicts future risks | Done as a statistical model: personal baselines, "unusual for this person" detection, 30-day trend projection and risk indicators. It is not a physiological simulation. |
 
 ## Assumptions made where the brief is silent
@@ -117,7 +117,9 @@ All nine steps run end to end, covered by `test/workflow.test.js` and verified i
 
 ## Not verified on the build machine
 
-- Real deliveries through Azure OpenAI and Twilio (no credentials).
+- Real deliveries through Azure OpenAI, Twilio and Razorpay (no credentials). Razorpay checkout, signature and webhook handling are tested against a stubbed Razorpay API.
+- The Azure Bicep template and GitHub Actions workflows (no Azure CLI, subscription or GitHub repository on the build machine).
+- Voice check-ins with a real microphone. The measurements were checked on synthetic speech signals, and the baseline and alert logic by automated tests.
 - The Docker image build (Docker not installed).
 - Native Android and iOS builds. The Flutter app was verified with `flutter analyze`, widget tests, a web build and the live-API smoke test.
 - Two-person video calls between real devices. Signalling is covered by tests, but media relay depends on the network (configure TURN for production).

@@ -101,6 +101,8 @@ describe('authentication', () => {
     const res = await agent.get('/api/does-not-exist');
     assert.equal(res.status, 404);
     assert.ok(res.body.error);
+    // A malformed id is a clean 404, not a server error.
+    assert.equal((await agent.get('/api/bookings/not-a-real-id')).status, 404);
     // Anonymous callers learn nothing about which routes exist.
     assert.equal((await api().get('/api/does-not-exist')).status, 401);
     const count = await db.one('SELECT count(*)::int AS n FROM users');

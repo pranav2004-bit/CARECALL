@@ -7,6 +7,22 @@ The production unit is **one Node.js service**. It serves the API, Socket.IO and
 > - Verified: the PostgreSQL driver path, tested over the real PostgreSQL wire protocol.
 > - Not verified: the `Dockerfile` (Docker was not available on the build machine), and actual Azure, Azure OpenAI and Twilio calls (no credentials were available).
 
+## 0. One-command infrastructure (Bicep)
+
+`infra/main.bicep` creates the PostgreSQL Flexible Server, the `carecall` database, a firewall rule for Azure services, a Linux App Service plan and the web app. Web sockets, the health check and all application settings are configured, and optional integration keys are empty until you fill them in.
+
+```bash
+az group create -n carecall-rg -l centralindia
+```
+
+```bash
+az deployment group create -g carecall-rg -f infra/main.bicep -p appName=<unique-name> postgresAdminPassword='<strong password>' jwtSecret='<64 hex chars>'
+```
+
+The template was written against the documented resource schemas but **could not be validated here** (no Azure CLI). Run `az bicep build -f infra/main.bicep` first. If you use it, steps 1–2 below are done for you, apart from building and uploading the code.
+
+**Deploying code with GitHub Actions:** push the repository to GitHub, add the repository variable `AZURE_WEBAPP_NAME` and the secret `AZURE_WEBAPP_PUBLISH_PROFILE` (from App Service → Download publish profile), then run **Actions → Deploy to Azure App Service**. `ci.yml` runs the API tests, the web build and the Flutter checks on every push.
+
 ## 1. Database: Azure Database for PostgreSQL (Flexible Server)
 
 1. Create a Flexible Server running PostgreSQL 16 or 17, in Central India for data residency.
@@ -69,6 +85,12 @@ Run that image with `-e SEED_DEMO=true`. Never do this for a real deployment.
 1. Deploy a chat model (for example `gpt-4o-mini`) in Azure OpenAI.
 2. Set `AZURE_OPENAI_ENDPOINT` (`https://<resource>.openai.azure.com`), `AZURE_OPENAI_API_KEY` and `AZURE_OPENAI_DEPLOYMENT` (your deployment name). Optionally set `AZURE_OPENAI_API_VERSION` (default `2024-10-21`).
 3. Check Admin → System. Triage responses will then report `engine: azure-openai`.
+
+**Razorpay (online payments)**
+1. In the Razorpay dashboard, create API keys. Start in test mode.
+2. Set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
+3. Add a webhook to `https://<site>/api/payments/webhook` for `payment.captured` and `order.paid`, with a secret, and set that secret as `RAZORPAY_WEBHOOK_SECRET`.
+4. "Pay online" then appears on unpaid visits, plans and orders. Payments are confirmed by a signature check in the browser flow and again by the webhook if the browser closes. Admin → System shows the status.
 
 **Twilio (SMS, WhatsApp, voice reminders and alerts)**
 - Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_SMS_FROM` (an SMS- and voice-capable number). For WhatsApp, also set `TWILIO_WHATSAPP_FROM` (an approved sender).

@@ -35,6 +35,9 @@ export const SERVICES = [
   { code: 'senior-companion', category: 'senior_living', name: 'Companion Services', description: 'Four hours of company — conversation, walks, errands and appointments.', price_min: 599, professional_kind: 'caregiver', duration_minutes: 240 },
   { code: 'senior-meal', category: 'senior_living', name: 'Meal Monitoring', description: 'Meal preparation support and diet tracking for diabetic or cardiac diets.', price_min: 399, professional_kind: 'caregiver', duration_minutes: 90 },
   { code: 'senior-wellness', category: 'senior_living', name: 'Emotional Wellness Session', description: 'Gentle conversation, memory games and mood check with a trained caregiver.', price_min: 499, professional_kind: 'caregiver', duration_minutes: 60, video_available: true },
+  // CareCall Home ICU (brief §10 — prices assumed; the full set-up is quoted after assessment)
+  { code: 'icu-assessment', category: 'icu', name: 'Home ICU Assessment', description: 'A critical-care doctor assesses the patient and home, and plans oxygen, ventilator or monitoring support.', price_min: 2500, professional_kind: 'doctor', preferred_specialization: 'Critical Care', duration_minutes: 90 },
+  { code: 'icu-nurse-day', category: 'icu', name: 'ICU Nurse — 24 hours', description: 'An ICU-trained nurse for round-the-clock care: ventilator and oxygen management, hourly vitals, suction and IV lines.', price_min: 6000, price_note: 'per day', professional_kind: 'nurse', preferred_specialization: 'Critical', duration_minutes: 1440 },
 ].map((s, i) => ({ price_max: null, price_note: null, preferred_specialization: null, video_available: false, ...s, sort_order: i }));
 
 export const PLANS = [
@@ -85,5 +88,7 @@ export const PRODUCTS = [
   { sku: 'EQ-WALKER', name: 'Folding Walker', category: 'equipment', description: 'Lightweight aluminium walker with height adjustment.', price: 1450, unit: 'unit', rx_required: false, stock: 15 },
   { sku: 'RENT-BED', name: 'Hospital Bed (rental)', category: 'equipment', description: 'Semi-fowler bed with mattress. Delivered and installed. Per month.', price: 3500, unit: 'month', rx_required: false, rental: true, stock: 8 },
   { sku: 'RENT-O2', name: 'Oxygen Concentrator 5L (rental)', category: 'equipment', description: 'Home oxygen concentrator with nasal cannula. Per month.', price: 4500, unit: 'month', rx_required: true, rental: true, stock: 6 },
+  { sku: 'RENT-BIPAP', name: 'BiPAP Ventilator (rental)', category: 'equipment', description: 'Non-invasive ventilator with mask and humidifier, set up by our ICU team. Per month.', price: 18000, unit: 'month', rx_required: true, rental: true, stock: 3 },
+  { sku: 'RENT-MONITOR', name: 'Multipara Patient Monitor (rental)', category: 'equipment', description: 'ECG, SpO₂, NIBP and temperature monitor for Home ICU. Per month.', price: 6500, unit: 'month', rx_required: false, rental: true, stock: 4 },
   { sku: 'RENT-WC', name: 'Wheelchair (rental)', category: 'equipment', description: 'Foldable wheelchair with brakes. Per month.', price: 900, unit: 'month', rx_required: false, rental: true, stock: 12 },
 ].map((p) => ({ rental: false, ...p }));

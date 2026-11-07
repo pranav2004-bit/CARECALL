@@ -16,12 +16,28 @@ export const THRESHOLDS = {
   glucose: { high: 250, critical: 350, low: 70 },
 };
 
-/** Returns the alerts a single reading should raise (pure — easy to unit test). */
-export function evaluateReading(v) {
+/**
+ * Tighter limits for patients on a Home ICU episode: smaller deviations matter, and low
+ * blood pressure (shock) is critical.
+ */
+export const ICU_THRESHOLDS = {
+  heartRate: { criticalLow: 45, low: 55, high: 100, criticalHigh: 120 },
+  spo2: { low: 94, critical: 90 },
+  systolic: { high: 150, critical: 170, low: 95, criticalLow: 85 },
+  diastolic: { high: 95, critical: 110 },
+  glucose: { high: 220, critical: 300, low: 80 },
+};
+
+/**
+ * Returns the alerts a single reading should raise (pure — easy to unit test).
+ * `icu` applies the Home ICU limits; `fallSource` words the fall message for its device.
+ */
+export function evaluateReading(v, { icu = false, fallSource = 'wearable' } = {}) {
   const found = [];
-  const t = THRESHOLDS;
+  const t = icu ? ICU_THRESHOLDS : THRESHOLDS;
   if (v.fall_detected) {
-    found.push({ type: 'fall', severity: 'critical', title: 'Fall detected', message: 'The wearable reported a fall. Check on the patient immediately.' });
+    const where = fallSource === 'camera' ? 'The room camera detected a fall.' : 'The wearable reported a fall.';
+    found.push({ type: 'fall', severity: 'critical', title: 'Fall detected', message: `${where} Check on the patient immediately.` });
   }
   if (v.heart_rate != null) {
     if (v.heart_rate >= t.heartRate.criticalHigh || v.heart_rate <= t.heartRate.criticalLow) {
@@ -36,6 +52,14 @@ export function evaluateReading(v) {
       severity: v.spo2 < t.spo2.critical ? 'critical' : 'warning',
       title: 'Low oxygen level',
       message: `SpO₂ dropped to ${v.spo2}%.`,
+    });
+  }
+  if (t.systolic.low && v.systolic != null && v.systolic <= t.systolic.low) {
+    found.push({
+      type: 'low_blood_pressure',
+      severity: v.systolic <= t.systolic.criticalLow ? 'critical' : 'warning',
+      title: 'Low blood pressure',
+      message: `Blood pressure fell to ${v.systolic}/${v.diastolic ?? '?'} mmHg.`,
     });
   }
   if ((v.systolic != null && v.systolic >= t.systolic.high) || (v.diastolic != null && v.diastolic >= t.diastolic.high)) {

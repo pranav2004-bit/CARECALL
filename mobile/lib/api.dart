@@ -8,6 +8,10 @@ import 'package:http/http.dart' as http;
 /// on an Android emulator use http://10.0.2.2:4000.
 const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:4000');
 
+/// The web portal, opened for video calls, online payment and document uploads. In
+/// production the API serves the portal, so this defaults to the API's address.
+const String webBaseUrl = String.fromEnvironment('WEB_URL', defaultValue: apiBaseUrl);
+
 class ApiException implements Exception {
   ApiException(this.status, this.message, [this.fieldErrors = const {}]);
 

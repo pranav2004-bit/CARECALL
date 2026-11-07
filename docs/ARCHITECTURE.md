@@ -79,6 +79,19 @@ The full schema is in `server/src/db/schema.sql`. It is idempotent and applied o
 - These are transparent, additive, rule-based screening scores (0–100) that list every factor. They are deliberately *not* presented as validated clinical predictions.
 - The twin computes each person's personal baseline (median and 10th–90th percentile range over 30 days), flags readings that are unusual *for that person*, and projects a linear 30-day trend.
 
+## Partners, payments, Home ICU and voice
+
+- **Partners** (`routes/partners.js`): organisations of kind lab, pharmacy, supplier, corporate or insurer, with `partner` logins scoped to their organisation.
+  - A database trigger attributes each booking to the partner organisation of the assigned professional (labs own their technicians' visits).
+  - Store orders are split by category and routed to an active pharmacy or supplier, preferring the patient's city.
+  - Commission is the partner's rate applied to completed lab visits and delivered orders. Corporate billing is the sum of plans they sponsor.
+- **Payments** (`services/payments.js`, `routes/payments.js`): Razorpay Orders API, then Checkout in the browser, then `POST /api/payments/verify`, which checks HMAC-SHA256 over `order_id|payment_id` with the key secret. A webhook checks HMAC-SHA256 over the raw body with the webhook secret. Both paths mark the payment idempotently.
+- **Home ICU** (`routes/icu.js`): episodes move assessment → active → closed. While active, `evaluateReading` uses `ICU_THRESHOLDS`, and the scheduler raises one `icu_monitoring_gap` alert when a reading is overdue; the next reading resolves it. The episode's doctor and nurse can open the patient's chart.
+- **Voice check-ins** (`services/voice.js`, `client/src/lib/voiceAnalysis.js`):
+  - The browser computes reading pace, speaking ratio, pauses and pitch variation (autocorrelation); only those numbers are stored.
+  - Each check-in is compared with the median of the person's previous 3–10.
+  - An alert needs the change to repeat in consecutive check-ins.
+
 ## Security
 
 - Passwords are hashed with bcrypt. Sessions are JWTs carried in an httpOnly, SameSite=Lax cookie (Secure in production) for the web, or as a Bearer token for mobile.
@@ -88,6 +101,7 @@ The full schema is in `server/src/db/schema.sql`. It is idempotent and applied o
 - Device keys are random 192-bit values stored as SHA-256 hashes. They are compared in constant time and can be revoked.
 - Uploads are limited to PDF, JPEG, PNG and WEBP up to 10 MB, stored under random names and served with `nosniff`. Prescription-only orders require a prescription the patient has uploaded.
 - Socket rooms are authorised server-side. Users outside a visit can neither join its room nor inject call signalling (covered by tests).
+- Partner logins see only their organisation's work. Insurers get service names and amounts, never diagnoses or notes.
 - Demo data is never loaded in production unless `SEED_DEMO=true`. The first admin is created with `npm run create-admin`.
 
 ## Front end

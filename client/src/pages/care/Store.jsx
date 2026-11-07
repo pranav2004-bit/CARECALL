@@ -8,6 +8,7 @@ import { fmtDateTime, inr } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import { Async, Badge, Dialog, Empty, FormError, PageHead, StatusBadge } from '../../components/ui.jsx';
 import { UploadForm } from './Records.jsx';
+import PayButton from '../../components/PayButton.jsx';
 
 const FREE_DELIVERY_ABOVE = 499;
 const DELIVERY_FEE = 40;
@@ -36,10 +37,14 @@ function Orders() {
                 <div className="row wrap between">
                   <div>
                     <div className="strong">Order {o.reference}</div>
-                    <div className="small muted">{fmtDateTime(o.created_at)}</div>
+                    <div className="small muted">
+                      {fmtDateTime(o.created_at)}
+                      {o.partner_name ? ` · fulfilled by ${o.partner_name}` : ''}
+                    </div>
                   </div>
                   <div className="row" style={{ '--gap': '10px' }}>
                     <StatusBadge kind="order" value={o.status} />
+                    {o.payment_status === 'paid' && <Badge tone="ok">Paid</Badge>}
                     <span className="strong">{inr(o.total)}</span>
                   </div>
                 </div>
@@ -50,11 +55,14 @@ function Orders() {
                     </li>
                   ))}
                 </ul>
-                {o.status === 'placed' && (
-                  <button type="button" className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => cancel(o)}>
-                    Cancel order
-                  </button>
-                )}
+                <div className="row wrap" style={{ '--gap': '8px', marginTop: 8 }}>
+                  {o.status !== 'cancelled' && o.payment_status !== 'paid' && <PayButton kind="order" id={o.id} className="btn sm primary" label={`Pay ${inr(o.total)} online`} onPaid={orders.reload} />}
+                  {o.status === 'placed' && (
+                    <button type="button" className="btn ghost sm" onClick={() => cancel(o)}>
+                      Cancel order
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -99,14 +107,17 @@ export default function Store() {
   const place = async () => {
     setState({ pending: true, error: null });
     try {
-      const { order } = await api('/orders', {
+      const placed = await api('/orders', {
         method: 'POST',
         body: body({ items: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })), prescriptionDocumentId: rxId || undefined }),
       });
+      const { order } = placed;
       setCart({});
       setRxId('');
       catalog.reload();
-      toast(`Order ${order.reference} placed`, { body: `${inr(order.total)} · pay on delivery` });
+      toast(placed.orders.length > 1 ? `${placed.orders.length} orders placed` : `Order ${order.reference} placed`, {
+        body: placed.orders.length > 1 ? 'Medicines and equipment come from different partners. Track both under My orders.' : `${inr(order.total)} · pay online or on delivery`,
+      });
       setParams({ tab: 'orders' });
       setState({ pending: false, error: null });
     } catch (error) {
@@ -241,7 +252,7 @@ export default function Store() {
               <button type="button" className="btn primary lg block" disabled={!lines.length || state.pending || (needsRx && !rxId)} onClick={place}>
                 {state.pending ? <span className="spinner" /> : <FileCheck2 size={18} />} Place order
               </button>
-              <p className="tiny muted">Pay by UPI or cash on delivery.</p>
+              <p className="tiny muted">Pay online after placing the order, or by UPI or cash on delivery.</p>
             </div>
           </aside>
         </div>

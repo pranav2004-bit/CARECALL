@@ -27,7 +27,7 @@ import { CATEGORY, inr, priceRange } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import { Field, FormError, Logo, Skeleton } from '../../components/ui.jsx';
 
-const CATEGORY_ICON = { doctor: Stethoscope, nursing: HandHeart, diagnostics: FlaskConical, physio: Activity, senior_living: HeartHandshake };
+const CATEGORY_ICON = { doctor: Stethoscope, nursing: HandHeart, diagnostics: FlaskConical, physio: Activity, senior_living: HeartHandshake, icu: BedDouble };
 
 const WORKFLOW = [
   ['You request care', 'Describe the problem or pick a service — by app, web or a family member from anywhere.'],

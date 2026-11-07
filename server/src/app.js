@@ -13,6 +13,9 @@ import authRoutes from './routes/auth.js';
 import bookingRoutes from './routes/bookings.js';
 import catalogRoutes from './routes/catalog.js';
 import commerceRoutes from './routes/commerce.js';
+import paymentRoutes, { webhookRouter } from './routes/payments.js';
+import { adminPartnerRouter, partnerRouter } from './routes/partners.js';
+import icuRoutes from './routes/icu.js';
 import familyRoutes from './routes/family.js';
 import healthRoutes from './routes/health.js';
 import professionalRoutes from './routes/professional.js';
@@ -29,11 +32,13 @@ export function createApp() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'"],
+          // Razorpay Checkout runs its script and payment frame from these hosts.
+          scriptSrc: ["'self'", 'https://checkout.razorpay.com'],
+          frameSrc: ["'self'", 'https://api.razorpay.com', 'https://checkout.razorpay.com'],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-          imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org', 'https://unpkg.com'],
-          connectSrc: ["'self'", 'ws:', 'wss:'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org', 'https://unpkg.com', 'https://*.razorpay.com'],
+          connectSrc: ["'self'", 'ws:', 'wss:', 'https://*.razorpay.com'],
           mediaSrc: ["'self'", 'blob:'],
           frameAncestors: ["'none'"],
         },
@@ -42,6 +47,8 @@ export function createApp() {
     }),
   );
   app.use(cors({ origin: config.corsOrigins, credentials: true }));
+  // Raw body for signature verification — must come before the JSON parser.
+  app.use('/api/payments/webhook', webhookRouter);
   app.use(express.json({ limit: '200kb' }));
   app.use(cookieParser());
 
@@ -56,7 +63,11 @@ export function createApp() {
   app.use('/api/bookings', bookingRoutes);
   app.use('/api/alerts', alertRoutes);
   app.use('/api/pro', professionalRoutes);
+  app.use('/api/icu', icuRoutes);
+  app.use('/api/partner', partnerRouter);
+  app.use('/api/admin/partners', adminPartnerRouter);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/payments', paymentRoutes);
   app.use('/api', healthRoutes);
   app.use('/api', recordRoutes);
   app.use('/api', familyRoutes);

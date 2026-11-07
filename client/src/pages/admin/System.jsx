@@ -36,7 +36,18 @@ export default function System() {
               />
               <Row ok={i.twilioSms} title="SMS & voice calls (Twilio)" detail={i.twilioSms ? 'Reminders and alerts are sent by SMS / voice.' : 'Not configured — SMS and calls are logged below as “not configured”. Set TWILIO_* to enable.'} />
               <Row ok={i.twilioWhatsApp} title="WhatsApp (Twilio)" detail={i.twilioWhatsApp ? 'WhatsApp messages enabled.' : 'Not configured. Set TWILIO_WHATSAPP_FROM to enable.'} />
-              <Row ok title="Wearable ingestion" detail="Devices post readings to /api/ingest/vitals with a per-device key (works with an Azure IoT Hub message route or any HTTP bridge)." />
+              <Row
+                ok={i.razorpay}
+                title="Online payments (Razorpay)"
+                detail={
+                  i.razorpay
+                    ? i.razorpayWebhook
+                      ? 'Patients can pay visits, plans and orders online; the webhook confirms payments even if the browser closes.'
+                      : 'Checkout works. Set RAZORPAY_WEBHOOK_SECRET so payments are also confirmed by webhook.'
+                    : 'Not configured — patients pay by UPI or cash and payments are marked by hand. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to enable.'
+                }
+              />
+              <Row ok title="Wearable ingestion" detail="Devices post readings to /api/ingest/vitals with a per-device key (works with an Azure IoT Hub message route or any HTTP bridge). Room cameras that detect falls use the same endpoint." />
             </ul>
           </section>
         )}

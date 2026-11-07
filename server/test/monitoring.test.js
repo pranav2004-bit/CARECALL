@@ -264,3 +264,24 @@ describe('dashboards', () => {
     assert.ok(Array.isArray(insights.body.optimisation.recommendations));
   });
 });
+
+describe('voice check-ins', () => {
+  test('one unusual check-in is not alerted; a persistent change alerts the family', async () => {
+    const patient = await signUp('patient');
+    const family = await signUp('family', { familyCode: patient.user.profile.family_code, relation: 'Son' });
+    const normal = { promptId: 'morning', durationS: 9, wordsPerMinute: 128, speechRatio: 0.8, pauseCount: 3, meanPause: 0.4 };
+    for (let i = 0; i < 3; i++) assert.equal((await patient.agent.post('/api/voice').send(normal)).status, 201);
+    const slow = { ...normal, wordsPerMinute: 92, speechRatio: 0.55, meanPause: 0.95 };
+    const first = await patient.agent.post('/api/voice').send(slow);
+    assert.ok(first.body.flags.includes('slower_speech'));
+    assert.equal(first.body.alert, null, 'a single check-in never alerts');
+    const second = await patient.agent.post('/api/voice').send(slow);
+    assert.equal(second.body.alert.type, 'voice_change');
+    const notes = await family.agent.get('/api/notifications');
+    assert.ok(notes.body.notifications.some((n) => n.title.startsWith('Speech pattern change')));
+    const list = await family.agent.get(`/api/voice?patientId=${patient.user.id}`);
+    assert.equal(list.body.checkins.length, 5);
+    assert.equal((await patient.agent.post('/api/voice').send({ ...normal, wordsPerMinute: 900 })).status, 400);
+  });
+});
+

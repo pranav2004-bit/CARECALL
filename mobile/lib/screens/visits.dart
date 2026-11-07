@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'visit_detail.dart';
 
 const _categories = {
   'doctor': 'Doctor visits',
@@ -10,6 +11,7 @@ const _categories = {
   'diagnostics': 'Diagnostics at home',
   'physio': 'Physiotherapy & rehab',
   'senior_living': 'Senior living support',
+  'icu': 'Home ICU',
 };
 
 /// Patient's visits with live status, plus booking.
@@ -65,10 +67,14 @@ class _VisitsScreenState extends State<VisitsScreen> {
                         ),
                         isThreeLine: true,
                         trailing: StatusChip(b['status'] as String),
+                        onTap: () async {
+                          await Navigator.push(context, MaterialPageRoute(builder: (_) => VisitDetailScreen(api: widget.api, bookingId: b['id'] as String)));
+                          _reload();
+                        },
                       ),
                     ),
                   ),
-                const Text('Live tracking, video calls and visit reports are in the CareCall web portal.', style: TextStyle(color: CareColors.ink3, fontSize: 13)),
+                const Text('Tap a visit for live tracking, the video call, payment and the visit report.', style: TextStyle(color: CareColors.ink3, fontSize: 13)),
               ]);
             },
           ),

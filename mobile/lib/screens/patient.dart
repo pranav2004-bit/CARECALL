@@ -5,6 +5,7 @@ import '../api.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../ui.dart';
+import 'more.dart';
 import 'visits.dart';
 
 class PatientShell extends StatefulWidget {
@@ -25,6 +26,7 @@ class _PatientShellState extends State<PatientShell> {
       VisitsScreen(api: widget.session.api),
       AssistantScreen(api: widget.session.api),
       HealthScreen(api: widget.session.api),
+      MoreScreen(session: widget.session),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -42,6 +44,7 @@ class _PatientShellState extends State<PatientShell> {
           NavigationDestination(icon: Icon(Icons.event_available_outlined), selectedIcon: Icon(Icons.event_available), label: 'Visits'),
           NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'Assistant'),
           NavigationDestination(icon: Icon(Icons.monitor_heart_outlined), selectedIcon: Icon(Icons.monitor_heart), label: 'Health'),
+          NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
         ],
       ),
     );

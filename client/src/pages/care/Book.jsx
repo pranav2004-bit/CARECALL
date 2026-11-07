@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Activity, FlaskConical, HandHeart, HeartHandshake, Home, MapPin, Search, Stethoscope, Video, Zap } from 'lucide-react';
+import { Activity, BedDouble, FlaskConical, HandHeart, HeartHandshake, Home, MapPin, Search, Stethoscope, Video, Zap } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { usePatient } from '../../context/PatientContext.jsx';
 import { api } from '../../lib/api.js';
@@ -9,7 +9,7 @@ import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import AddressPicker from '../../components/AddressPicker.jsx';
 import { Field, FormError, LoadingBlock, PageHead } from '../../components/ui.jsx';
 
-const ICON = { doctor: Stethoscope, nursing: HandHeart, diagnostics: FlaskConical, physio: Activity, senior_living: HeartHandshake };
+const ICON = { doctor: Stethoscope, nursing: HandHeart, diagnostics: FlaskConical, physio: Activity, senior_living: HeartHandshake, icu: BedDouble };
 const SPECIALTIES = ['Cardiology', 'Neurology', 'Orthopaedics', 'Pulmonology', 'Endocrinology', 'Nephrology', 'Dermatology', 'Psychiatry'];
 
 function nextSlot(hoursAhead) {
@@ -272,7 +272,7 @@ export default function Book() {
                     Included in {current.name} — {allowance - used} of {allowance} {CATEGORY[service.category].toLowerCase()} left this month.
                   </div>
                 )}
-                {!covered && <p className="tiny muted">Pay the professional by UPI or cash after the visit. Final price for monthly nursing is confirmed after assessment.</p>}
+                {!covered && <p className="tiny muted">Pay online from the visit page, or by UPI or cash after the visit. Prices marked “per day” or with a + are confirmed after assessment.</p>}
               </>
             )}
             <FormError error={state.error} />

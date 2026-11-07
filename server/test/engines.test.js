@@ -81,3 +81,19 @@ describe('utilities', () => {
     assert.equal(zonedDateTime('2026-10-25', '08:00', 'Asia/Kolkata').toISOString(), '2026-10-25T02:30:00.000Z');
   });
 });
+
+describe('voice check-in baseline', async () => {
+  const { compareToBaseline } = await import('../src/services/voice.js');
+  const prev = Array.from({ length: 5 }, () => ({ words_per_minute: 130, speech_ratio: 0.8, mean_pause_s: 0.4 }));
+  test('needs three earlier check-ins before judging', () => {
+    assert.deepEqual(compareToBaseline({ wordsPerMinute: 60, speechRatio: 0.3, meanPause: 2 }, prev.slice(0, 2)).flags, []);
+  });
+  test('a normal check-in raises no flags', () => {
+    assert.deepEqual(compareToBaseline({ wordsPerMinute: 124, speechRatio: 0.78, meanPause: 0.45 }, prev).flags, []);
+  });
+  test('slower, broken-up speech is flagged against the person’s own baseline', () => {
+    const r = compareToBaseline({ wordsPerMinute: 95, speechRatio: 0.55, meanPause: 0.9 }, prev);
+    assert.deepEqual(r.flags.sort(), ['less_continuous_speech', 'longer_pauses', 'slower_speech']);
+    assert.equal(r.baseline.wordsPerMinute, 130);
+  });
+});

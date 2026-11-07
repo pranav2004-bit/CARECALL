@@ -291,3 +291,16 @@
     max-height: calc(100vh - 200px);
   }
 }
+
+/* ── Voice check-in ───────────────────────────────────────────────── */
+.voice-prompt {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border-left: 4px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1rem + 0.6vw, 1.4rem);
+  line-height: 1.45;
+  max-width: 60ch;
+}

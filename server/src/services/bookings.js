@@ -14,7 +14,8 @@ const fmtWhen = (d) =>
 /** Active subscription for a patient, with its plan. */
 export async function activePlan(patientId) {
   return db.one(
-    `SELECT s.id AS subscription_id, s.renews_at, s.payment_status, p.*
+    `SELECT s.id AS subscription_id, s.renews_at, s.payment_status, s.sponsor_org_id,
+            (SELECT name FROM organisations WHERE id = s.sponsor_org_id) AS sponsor_name, p.*
      FROM subscriptions s JOIN plans p ON p.id = s.plan_id
      WHERE s.patient_id = $1 AND s.status = 'active' ORDER BY s.started_at DESC LIMIT 1`,
     [patientId],

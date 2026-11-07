@@ -206,12 +206,15 @@ export default function Profile() {
     allergies: p.allergies ?? '',
     emergencyContact: p.emergency_contact ?? '',
     mobility: p.mobility ?? '',
+    insurerOrgId: p.insurer_org_id ?? '',
+    policyNumber: p.policy_number ?? '',
     specialization: p.specialization ?? '',
     qualification: p.qualification ?? '',
     languages: p.languages ?? '',
     serviceRadiusKm: p.service_radius_km ?? 15,
     available: p.available ?? true,
   });
+  const insurers = useApi(user.role === 'patient' ? '/catalog/insurers' : null);
   const [place, setPlace] = useState({ address: user.address ?? '', lat: user.lat, lng: user.lng, city: user.city ?? '' });
   const [state, setState] = useState({ pending: false, error: null });
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -221,7 +224,7 @@ export default function Profile() {
     e.preventDefault();
     setState({ pending: true, error: null });
     const payload = { name: form.name, phone: form.phone, city: form.city };
-    if (user.role !== 'family') Object.assign(payload, { address: place.address, lat: place.lat ?? null, lng: place.lng ?? null });
+    if (!['family', 'partner'].includes(user.role)) Object.assign(payload, { address: place.address, lat: place.lat ?? null, lng: place.lng ?? null });
     if (user.role === 'patient') {
       Object.assign(payload, {
         dateOfBirth: form.dateOfBirth || null,
@@ -230,6 +233,8 @@ export default function Profile() {
         conditions: form.conditions,
         allergies: form.allergies || null,
         emergencyContact: form.emergencyContact || null,
+        insurerOrgId: form.insurerOrgId || null,
+        policyNumber: form.policyNumber || null,
         mobility: form.mobility || null,
       });
     }
@@ -273,7 +278,7 @@ export default function Profile() {
             {(pp) => <input {...pp} className="input" value={form.city} onChange={set('city')} />}
           </Field>
         </div>
-        {user.role !== 'family' && <AddressPicker label={user.role === 'professional' ? 'Base location' : 'Home address'} value={place} onChange={setPlace} error={fe.address} />}
+        {!['family', 'partner'].includes(user.role) && <AddressPicker label={user.role === 'professional' ? 'Base location' : 'Home address'} value={place} onChange={setPlace} error={fe.address} />}
 
         {user.role === 'patient' && (
           <>
@@ -320,6 +325,23 @@ export default function Profile() {
               </Field>
               <Field label="Emergency contact" optional>
                 {(pp) => <input {...pp} className="input" value={form.emergencyContact} onChange={set('emergencyContact')} placeholder="Name, relation, phone" />}
+              </Field>
+            </div>
+            <div className="grid cols-2">
+              <Field label="Health insurer" optional hint="Your insurer sees visit and order amounts, never clinical notes">
+                {(pp) => (
+                  <select {...pp} className="select" value={form.insurerOrgId} onChange={set('insurerOrgId')}>
+                    <option value="">No insurer / not listed</option>
+                    {(insurers.data?.insurers ?? []).map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field label="Policy number" optional>
+                {(pp) => <input {...pp} className="input" value={form.policyNumber} onChange={set('policyNumber')} disabled={!form.insurerOrgId} />}
               </Field>
             </div>
           </>

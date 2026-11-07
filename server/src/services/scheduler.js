@@ -122,6 +122,37 @@ export async function processAppointmentReminders(now = new Date()) {
   return due.length;
 }
 
+/**
+ * Home ICU: an active episode expects a reading every `vitals_every_minutes`. When one is
+ * overdue, the ICU nurse, family and the desk are alerted once (until the gap is closed).
+ */
+export async function icuMonitoringSweep(now = new Date()) {
+  const overdue = await db.many(
+    `SELECT e.id, e.patient_id, e.vitals_every_minutes, e.nurse_id, u.name,
+            (SELECT max(recorded_at) FROM vitals v WHERE v.patient_id = e.patient_id) AS last_at
+     FROM icu_episodes e JOIN users u ON u.id = e.patient_id
+     WHERE e.status = 'active'
+       AND coalesce((SELECT max(recorded_at) FROM vitals v WHERE v.patient_id = e.patient_id), e.activated_at)
+           < $1::timestamptz - make_interval(mins => e.vitals_every_minutes)
+       AND e.activated_at < $1::timestamptz - make_interval(mins => e.vitals_every_minutes)
+       AND NOT EXISTS (SELECT 1 FROM alerts a WHERE a.patient_id = e.patient_id AND a.type = 'icu_monitoring_gap' AND a.status <> 'resolved')`,
+    [now.toISOString()],
+  );
+  for (const e of overdue) {
+    await raiseAlert(e.patient_id, {
+      type: 'icu_monitoring_gap',
+      severity: 'warning',
+      title: 'ICU vitals overdue',
+      message: `No reading for ${e.name} in over ${e.vitals_every_minutes} minutes. Record a full set of vitals now.`,
+      data: { episodeId: e.id },
+    });
+    if (e.nurse_id) {
+      await notify([e.nurse_id], { kind: 'icu', title: `Vitals overdue — ${e.name}`, body: 'Record a full set now.', link: `/pro/patients/${e.patient_id}` });
+    }
+  }
+  return overdue.length;
+}
+
 /** Once a day: flag patients whose social contact has dropped (AI loneliness detection). */
 export async function lonelinessSweep() {
   const patients = await db.many(
@@ -158,6 +189,7 @@ export async function tick(now = new Date()) {
   await materialiseDoses(now);
   const result = await processReminders(now);
   result.appointments = await processAppointmentReminders(now);
+  result.icuGaps = await icuMonitoringSweep(now);
   const day = zonedDateString(now, config.timezone);
   if (day !== lastLonelinessDay) {
     lastLonelinessDay = day;

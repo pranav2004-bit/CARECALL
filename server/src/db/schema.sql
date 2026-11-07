@@ -339,3 +339,107 @@ CREATE TABLE IF NOT EXISTS enquiries (
   status      text NOT NULL DEFAULT 'new' CHECK (status IN ('new','contacted','closed')),
   created_at  timestamptz NOT NULL DEFAULT now()
 );
+
+-- ── Partners (labs, pharmacies, equipment suppliers, corporates, insurers) ─────
+CREATE TABLE IF NOT EXISTS organisations (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind           text NOT NULL CHECK (kind IN ('corporate','insurer','lab','pharmacy','supplier')),
+  name           text NOT NULL,
+  contact_email  text,
+  phone          text,
+  city           text,
+  -- Platform commission on partner revenue (labs, pharmacies, suppliers).
+  commission_pct numeric(5,2) NOT NULL DEFAULT 0,
+  active         boolean NOT NULL DEFAULT true,
+  created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+-- ── Online payments ─────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS payments (
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind                text NOT NULL CHECK (kind IN ('booking','subscription','order')),
+  ref_id              uuid NOT NULL,
+  patient_id          uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_by          uuid NOT NULL REFERENCES users(id),
+  amount_paise        int NOT NULL,
+  currency            text NOT NULL DEFAULT 'INR',
+  provider            text NOT NULL DEFAULT 'razorpay',
+  provider_order_id   text NOT NULL UNIQUE,
+  provider_payment_id text,
+  status              text NOT NULL DEFAULT 'created' CHECK (status IN ('created','paid','failed')),
+  created_at          timestamptz NOT NULL DEFAULT now(),
+  paid_at             timestamptz
+);
+CREATE INDEX IF NOT EXISTS payments_ref_idx ON payments(kind, ref_id);
+
+-- ── Home ICU ────────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS icu_episodes (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  patient_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status         text NOT NULL CHECK (status IN ('assessment','active','closed')),
+  care_level     text NOT NULL CHECK (care_level IN ('oxygen','ventilator','critical_monitoring')),
+  equipment      text[] NOT NULL DEFAULT '{}',
+  doctor_id      uuid REFERENCES users(id) ON DELETE SET NULL,
+  nurse_id       uuid REFERENCES users(id) ON DELETE SET NULL,
+  -- A reading is expected at least this often while the episode is active.
+  vitals_every_minutes int NOT NULL DEFAULT 120,
+  notes          text,
+  created_by     uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  activated_at   timestamptz,
+  closed_at      timestamptz,
+  closing_note   text
+);
+CREATE INDEX IF NOT EXISTS icu_patient_idx ON icu_episodes(patient_id, status);
+
+-- ── Migrations for databases created by earlier versions (idempotent) ──────
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('patient','family','professional','admin','partner'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS org_id uuid REFERENCES organisations(id) ON DELETE SET NULL;
+
+ALTER TABLE professional_profiles ADD COLUMN IF NOT EXISTS org_id uuid REFERENCES organisations(id) ON DELETE SET NULL;
+
+ALTER TABLE patient_profiles ADD COLUMN IF NOT EXISTS insurer_org_id uuid REFERENCES organisations(id) ON DELETE SET NULL;
+ALTER TABLE patient_profiles ADD COLUMN IF NOT EXISTS policy_number text;
+
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS sponsor_org_id uuid REFERENCES organisations(id) ON DELETE SET NULL;
+
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS partner_org_id uuid REFERENCES organisations(id) ON DELETE SET NULL;
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS partner_org_id uuid REFERENCES organisations(id) ON DELETE SET NULL;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status text NOT NULL DEFAULT 'due';
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_status_check;
+ALTER TABLE orders ADD CONSTRAINT orders_payment_status_check CHECK (payment_status IN ('due','paid'));
+
+ALTER TABLE alerts DROP CONSTRAINT IF EXISTS alerts_type_check;
+ALTER TABLE alerts ADD CONSTRAINT alerts_type_check CHECK (type IN ('sos','fall','abnormal_heart_rate','low_oxygen','high_blood_pressure','high_glucose','missed_medication','loneliness','icu_monitoring_gap','low_blood_pressure','voice_change'));
+
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS booking_id uuid REFERENCES bookings(id) ON DELETE SET NULL;
+
+-- A booking served by a professional who works for a partner lab (or other partner)
+-- is attributed to that partner, whichever path assigned the professional.
+CREATE OR REPLACE FUNCTION bookings_set_partner_org() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.partner_org_id := (SELECT org_id FROM professional_profiles WHERE user_id = NEW.professional_id);
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS bookings_partner_org ON bookings;
+CREATE TRIGGER bookings_partner_org BEFORE INSERT OR UPDATE OF professional_id ON bookings
+  FOR EACH ROW EXECUTE FUNCTION bookings_set_partner_org();
+
+-- ── Voice check-ins: speech measurements only (no audio is stored) ──────────
+CREATE TABLE IF NOT EXISTS voice_checkins (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  patient_id        uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  recorded_by       uuid REFERENCES users(id) ON DELETE SET NULL,
+  prompt_id         text NOT NULL,
+  duration_s        numeric(5,2) NOT NULL,
+  words_per_minute  numeric(5,1) NOT NULL,
+  speech_ratio      numeric(4,3) NOT NULL,
+  pause_count       int NOT NULL,
+  mean_pause_s      numeric(4,2) NOT NULL,
+  pitch_variability numeric(5,1),
+  flags             text[] NOT NULL DEFAULT '{}',
+  created_at        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS voice_patient_idx ON voice_checkins(patient_id, created_at DESC);

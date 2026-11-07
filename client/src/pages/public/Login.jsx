@@ -14,6 +14,10 @@ const DEMO = [
   { email: 'deepa@carecall.demo', who: 'Deepa Srinivas', role: 'Nurse · care manager' },
   { email: 'swift@carecall.demo', who: 'Swift Ambulance', role: 'Ambulance provider' },
   { email: 'admin@carecall.demo', who: 'Operations Desk', role: 'Admin' },
+  { email: 'lab@carecall.demo', who: 'Greenleaf Diagnostics', role: 'Partner lab' },
+  { email: 'pharmacy@carecall.demo', who: 'Tulsi Pharmacy', role: 'Partner pharmacy' },
+  { email: 'corporate@carecall.demo', who: 'Northstar Technologies', role: 'Corporate wellness' },
+  { email: 'insurer@carecall.demo', who: 'Banyan Health Insurance', role: 'Insurer' },
 ];
 const DEMO_PASSWORD = 'CareCall@2026';
 

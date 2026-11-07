@@ -54,6 +54,23 @@ Future<void> main(List<String> args) async {
     final list = await patient.get('/bookings?status=active');
     expect((list['bookings'] as List).any((b) => b['id'] == r['booking']['id']), 'listed');
   });
+  await check('more: records, store, plans, visit detail', () async {
+    final rec = await patient.get('/records');
+    expect(rec['profile'] is Map && rec['reports'] is List && rec['documents'] is List, 'records shape');
+    final products = (await patient.get('/catalog/products'))['products'] as List;
+    final otc = products.firstWhere((p) => p['rx_required'] == false && p['category'] == 'medicine');
+    final placed = await patient.post('/orders', {'items': [{'productId': otc['id'], 'quantity': 1}]});
+    expect((placed['orders'] as List).isNotEmpty, 'orders placed');
+    final orders = await patient.get('/orders');
+    expect((orders['orders'] as List).any((o) => o['id'] == placed['order']['id']), 'order listed');
+    final plans = await patient.get('/catalog/plans');
+    expect((plans['plans'] as List).length == 3, 'plans');
+    final sub = await patient.get('/subscriptions');
+    expect(sub.containsKey('current'), 'subscription shape');
+    final active = (await patient.get('/bookings?status=active'))['bookings'] as List;
+    final detail = await patient.get('/bookings/${active.first['id']}');
+    expect(detail['booking']['service_name'] is String, 'visit detail');
+  });
   await check('add reading', () async {
     final r = await patient.post('/vitals', {'heartRate': 78, 'spo2': 97});
     expect(r['alerts'] is List, 'alerts list');
@@ -77,10 +94,12 @@ Future<void> main(List<String> args) async {
     final recs = await pro.get('/pro/recommendations');
     expect(recs['recommendations'] is List, 'recommendations');
     final list = s['upcoming'] as List;
-    expect(list.isNotEmpty, 'no upcoming visits in demo data');
+    // This check completes a visit, so it uses up demo data: reseed with `npm run seed:reset` to rerun.
+    expect(list.isNotEmpty, 'no upcoming visits left for this caregiver — reseed the demo data');
     visitId = list.first['id'] as String;
   });
   await check('visit: start travel → location → GPS check-in → note → complete', () async {
+    if (visitId == null) throw StateError('skipped — no upcoming visit (see above)');
     final b = (await pro.get('/bookings/$visitId'))['booking'] as Map<String, dynamic>;
     if (b['status'] == 'assigned') await pro.post('/bookings/$visitId/start-travel');
     await pro.post('/bookings/$visitId/location', {'lat': (b['lat'] as num) + 0.002, 'lng': b['lng']});

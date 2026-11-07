@@ -84,7 +84,7 @@ const PROFESSIONALS = [
   { key: 'karthik', name: 'Karthik Reddy', kind: 'physio', specialization: 'Neuro & orthopaedic rehab', qualification: 'BPT, MPT (Neuro)', exp: 8, place: 'hsr', phone: '9845012307' },
   { key: 'lakshmamma', name: 'Lakshmamma Gowda', kind: 'caregiver', specialization: 'Elder companionship', qualification: 'Certified Geriatric Care Assistant', exp: 10, place: 'malleshwaram', phone: '9845012308' },
   { key: 'ravi', name: 'Ravi Shankar', kind: 'caregiver', specialization: 'Bedridden patient care', qualification: 'Certified Patient Care Assistant', exp: 5, place: 'indiranagar', phone: '9845012309' },
-  { key: 'naveen', name: 'Naveen Prakash', kind: 'lab_tech', specialization: 'Phlebotomy & ECG', qualification: 'DMLT', exp: 6, place: 'jayanagar', phone: '9845012310' },
+  { key: 'naveen', name: 'Naveen Prakash', kind: 'lab_tech', specialization: 'Phlebotomy & ECG', qualification: 'DMLT', exp: 6, place: 'jayanagar', phone: '9845012310', org: 'greenleaf' },
   { key: 'swift', name: 'Swift Ambulance Services', kind: 'ambulance', specialization: 'ALS ambulance', qualification: 'Advanced Life Support', exp: 9, place: 'koramangala', phone: '9845012311', vehicle: 'KA-01-AB-1234' },
   { key: 'farhan', name: 'Dr. Farhan Ali', kind: 'doctor', specialization: 'Geriatric Medicine', qualification: 'MBBS, MD (Geriatrics)', exp: 15, place: 'ameerpet', phone: '9849012312' },
   { key: 'sneha', name: 'Dr. Sneha Reddy', kind: 'doctor', specialization: 'General Medicine', qualification: 'MBBS, MD', exp: 8, place: 'banjara', phone: '9849012313' },
@@ -96,15 +96,23 @@ const PROFESSIONALS = [
   { key: 'nikhil', name: 'Dr. Nikhil Jain', kind: 'doctor', specialization: 'Pulmonology', qualification: 'MBBS, MD (Respiratory Medicine)', exp: 6, place: 'gachibowli', phone: '9849012319', unverified: true },
 ];
 
+const PARTNERS = [
+  { key: 'greenleaf', kind: 'lab', name: 'Greenleaf Diagnostics', login: 'lab', contact: 'Greenleaf lab desk', phone: '8041230101', city: 'Bengaluru', commission: 15 },
+  { key: 'tulsi', kind: 'pharmacy', name: 'Tulsi Pharmacy', login: 'pharmacy', contact: 'Tulsi Pharmacy counter', phone: '8041230102', city: 'Bengaluru', commission: 12 },
+  { key: 'carewheels', kind: 'supplier', name: 'CareWheels Medical Supplies', login: 'supplier', contact: 'CareWheels dispatch', phone: '8041230103', city: 'Bengaluru', commission: 10 },
+  { key: 'northstar', kind: 'corporate', name: 'Northstar Technologies', login: 'corporate', contact: 'Northstar HR wellness desk', phone: '8041230104', city: 'Bengaluru', commission: 0 },
+  { key: 'banyan', kind: 'insurer', name: 'Banyan Health Insurance', login: 'insurer', contact: 'Banyan claims desk', phone: '2241230105', city: 'Mumbai', commission: 0 },
+];
+
 const PATIENTS = [
-  { key: 'kamala', name: 'Kamala Iyer', gender: 'female', dob: '1951-03-14', place: 'jayanagar', house: '14, 9th Main Road', phone: '9886011001', blood: 'B+', conditions: ['Hypertension', 'Type 2 Diabetes'], allergies: 'Sulfa drugs', mobility: 'independent', plan: 'gold', planMonthsAgo: 4, device: 'CareBand Pro wristband', profile: { sys: 136, sysDrift: 0.55, hr: 76, glu: 175, spo2: 97, sleep: 6.4 }, adherence: 0.83 },
+  { key: 'kamala', name: 'Kamala Iyer', gender: 'female', dob: '1951-03-14', place: 'jayanagar', house: '14, 9th Main Road', phone: '9886011001', blood: 'B+', conditions: ['Hypertension', 'Type 2 Diabetes'], allergies: 'Sulfa drugs', mobility: 'independent', insurer: 'banyan', policy: 'BHI-SC-2291-4410', plan: 'gold', planMonthsAgo: 4, device: 'CareBand Pro wristband', profile: { sys: 136, sysDrift: 0.55, hr: 76, glu: 175, spo2: 97, sleep: 6.4 }, adherence: 0.83 },
   { key: 'ramesh', name: 'Ramesh Rao', gender: 'male', dob: '1957-08-02', place: 'kukatpally', house: 'Flat 302, Sri Sai Residency, KPHB Colony', phone: '9886011002', blood: 'O+', conditions: ['Post knee replacement', 'Hypertension'], allergies: null, mobility: 'needs_support', plan: 'silver', planMonthsAgo: 2, profile: { sys: 132, sysDrift: -0.1, hr: 74, glu: 110, spo2: 97, sleep: 6.8 }, adherence: 0.93 },
   { key: 'sushila', name: 'Sushila Menon', gender: 'female', dob: '1944-11-20', place: 'indiranagar', house: '7, 12th Cross, HAL 2nd Stage', phone: '9886011003', blood: 'A+', conditions: ['Heart failure', 'Atrial fibrillation', 'Bedridden'], allergies: 'Penicillin', mobility: 'bedridden', plan: 'platinum', planMonthsAgo: 5, device: 'SafeStep fall sensor', careManager: 'deepa', profile: { sys: 128, sysDrift: 0.1, hr: 92, glu: 118, spo2: 93, sleep: 5.8 }, adherence: 0.9 },
   { key: 'abdul', name: 'Abdul Khader', gender: 'male', dob: '1960-01-10', place: 'secunderabad', house: '2-1-45, Marredpally', phone: '9886011004', blood: 'AB+', conditions: ['COPD', 'Hypertension'], allergies: null, mobility: 'independent', profile: { sys: 142, sysDrift: 0.05, hr: 84, glu: 120, spo2: 93, sleep: 6.0 }, adherence: 0.71 },
-  { key: 'lakshmi', name: 'Lakshmi Devi', gender: 'female', dob: '1949-06-05', place: 'malleshwaram', house: '33, 15th Cross, Malleshwaram', phone: '9886011005', blood: 'O-', conditions: ['Osteoarthritis', 'Mild memory impairment'], allergies: null, mobility: 'needs_support', plan: 'silver', planMonthsAgo: 1, profile: { sys: 130, sysDrift: 0, hr: 72, glu: 105, spo2: 97, sleep: 7.0 }, adherence: 0.78 },
+  { key: 'lakshmi', name: 'Lakshmi Devi', gender: 'female', dob: '1949-06-05', place: 'malleshwaram', house: '33, 15th Cross, Malleshwaram', phone: '9886011005', blood: 'O-', conditions: ['Osteoarthritis', 'Mild memory impairment'], allergies: null, mobility: 'needs_support', plan: 'silver', sponsor: 'northstar', planMonthsAgo: 1, profile: { sys: 130, sysDrift: 0, hr: 72, glu: 105, spo2: 97, sleep: 7.0 }, adherence: 0.78 },
   { key: 'joseph', name: 'Joseph Thomas', gender: 'male', dob: '1953-09-30', place: 'whitefield', house: 'Villa 21, Prestige Ozone', phone: '9886011006', blood: 'B-', conditions: ["Parkinson's disease", 'Type 2 Diabetes'], allergies: null, mobility: 'needs_support', device: 'CareBand Pro wristband', profile: { sys: 126, sysDrift: 0, hr: 78, glu: 190, spo2: 96, sleep: 6.2 }, adherence: 0.88 },
   { key: 'farida', name: 'Farida Begum', gender: 'female', dob: '1955-04-18', place: 'banjara', house: '8-2-293, Road No. 12', phone: '9886011007', blood: 'A-', conditions: ['Hypertension', 'Hypothyroidism'], allergies: null, mobility: 'independent', profile: { sys: 138, sysDrift: 0.2, hr: 75, glu: 112, spo2: 98, sleep: 6.9 }, adherence: 0.95 },
-  { key: 'gopal', name: 'Gopal Krishnan', gender: 'male', dob: '1946-12-01', place: 'hsr', house: '540, 17th Cross, Sector 4', phone: '9886011008', blood: 'O+', conditions: ['Previous stroke', 'Hypertension', 'High cholesterol'], allergies: 'Aspirin intolerance', mobility: 'needs_support', plan: 'gold', planMonthsAgo: 3, device: 'CareBand Pro wristband', profile: { sys: 148, sysDrift: 0.25, hr: 70, glu: 118, spo2: 96, sleep: 6.5 }, adherence: 0.86 },
+  { key: 'gopal', name: 'Gopal Krishnan', gender: 'male', dob: '1946-12-01', place: 'hsr', house: '540, 17th Cross, Sector 4', phone: '9886011008', blood: 'O+', conditions: ['Previous stroke', 'Hypertension', 'High cholesterol'], allergies: 'Aspirin intolerance', mobility: 'needs_support', insurer: 'banyan', policy: 'BHI-SC-3375-0912', plan: 'gold', planMonthsAgo: 3, device: 'CareBand Pro wristband', profile: { sys: 148, sysDrift: 0.25, hr: 70, glu: 118, spo2: 96, sleep: 6.5 }, adherence: 0.86 },
 ];
 
 const FAMILY = [
@@ -225,15 +233,29 @@ export async function seedDemo() {
 
   ids.admin = (await insertUser({ role: 'admin', name: 'Operations Desk', email: 'admin@carecall.demo', phone: '8041230000', city: 'Bengaluru', address: 'CareCall HQ, Koramangala', lat: 12.9352, lng: 77.6245, createdDaysAgo: 400 }, hash)).id;
 
+  // Fictional partner organisations, each with a portal login (password as other demo accounts).
+  const orgIds = {};
+  for (const o of PARTNERS) {
+    const org = await db.one(
+      `INSERT INTO organisations (kind, name, contact_email, phone, city, commission_pct, created_at) VALUES ($1,$2,$3,$4,$5,$6, now() - interval '200 days') RETURNING id`,
+      [o.kind, o.name, `${o.login}@carecall.demo`, o.phone, o.city, o.commission],
+    );
+    orgIds[o.key] = org.id;
+    await db.query(
+      `INSERT INTO users (role, name, email, phone, password_hash, city, org_id, created_at) VALUES ('partner',$1,$2,$3,$4,$5,$6, now() - interval '200 days')`,
+      [o.contact, `${o.login}@carecall.demo`, o.phone, hash, o.city, org.id],
+    );
+  }
+
   for (const p of PROFESSIONALS) {
     const place = PLACES[p.place];
     const email = `${p.key}@carecall.demo`;
     const { id } = await insertUser({ role: 'professional', name: p.name, email, phone: p.phone, city: place.city, address: place.area, lat: place.lat + jitter(0.01), lng: place.lng + jitter(0.01), createdDaysAgo: p.unverified ? 2 : 300 }, hash);
     ids[p.key] = id;
     await db.query(
-      `INSERT INTO professional_profiles (user_id, kind, specialization, qualification, experience_years, languages, available, verified, service_radius_km, vehicle_number, location_updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,true,$7,$8,$9, now())`,
-      [id, p.kind, p.specialization, p.qualification, p.exp, place.city === 'Hyderabad' ? 'Telugu, Hindi, English, Urdu' : 'Kannada, Tamil, Hindi, English', !p.unverified, p.kind === 'ambulance' ? 30 : 20, p.vehicle ?? null],
+      `INSERT INTO professional_profiles (user_id, kind, specialization, qualification, experience_years, languages, available, verified, service_radius_km, vehicle_number, location_updated_at, org_id)
+       VALUES ($1,$2,$3,$4,$5,$6,true,$7,$8,$9, now(), $10)`,
+      [id, p.kind, p.specialization, p.qualification, p.exp, place.city === 'Hyderabad' ? 'Telugu, Hindi, English, Urdu' : 'Kannada, Tamil, Hindi, English', !p.unverified, p.kind === 'ambulance' ? 30 : 20, p.vehicle ?? null, p.org ? orgIds[p.org] : null],
     );
   }
 
@@ -249,11 +271,14 @@ export async function seedDemo() {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
       [id, p.dob, p.gender, p.blood, p.conditions, p.allergies, null, p.mobility, ['app', 'sms', 'whatsapp'], randomCode(8), p.careManager ? ids[p.careManager] : null],
     );
+    if (p.insurer) {
+      await db.query('UPDATE patient_profiles SET insurer_org_id = $1, policy_number = $2 WHERE user_id = $3', [orgIds[p.insurer], p.policy, id]);
+    }
     if (p.plan) {
       await db.query(
-        `INSERT INTO subscriptions (patient_id, plan_id, status, payment_status, started_at, renews_at)
-         VALUES ($1,$2,'active','paid', now() - make_interval(days => $3), now() + make_interval(days => $4))`,
-        [id, planIds[p.plan], p.planMonthsAgo * 30, ((p.planMonthsAgo * 7) % 28) + 3],
+        `INSERT INTO subscriptions (patient_id, plan_id, status, payment_status, started_at, renews_at, sponsor_org_id)
+         VALUES ($1,$2,'active','paid', now() - make_interval(days => $3), now() + make_interval(days => $4), $5)`,
+        [id, planIds[p.plan], p.planMonthsAgo * 30, ((p.planMonthsAgo * 7) % 28) + 3, p.sponsor ? orgIds[p.sponsor] : null],
       );
     }
   }
@@ -475,9 +500,10 @@ export async function seedDemo() {
     const fee = subtotal >= 499 ? 0 : 40;
     const patient = PATIENTS.find((x) => x.key === pk);
     await db.query(
-      `INSERT INTO orders (reference, patient_id, placed_by, items, subtotal, delivery_fee, total, address, status, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, now() - make_interval(days => $10), now() - make_interval(days => $10) + interval '6 hours')`,
-      [makeReference('OR'), ids[pk], ids[placedBy], JSON.stringify(lines), subtotal, fee, subtotal + fee, `${patient.house}, ${PLACES[patient.place].area}`, status, ago],
+      `INSERT INTO orders (reference, patient_id, placed_by, items, subtotal, delivery_fee, total, address, status, created_at, updated_at, partner_org_id, payment_status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, now() - make_interval(days => $10), now() - make_interval(days => $10) + interval '6 hours', $11, $12)`,
+      [makeReference('OR'), ids[pk], ids[placedBy], JSON.stringify(lines), subtotal, fee, subtotal + fee, `${patient.house}, ${PLACES[patient.place].area}`, status, ago,
+        PLACES[patient.place].city === 'Bengaluru' ? orgIds[items[0][0].startsWith('MED-') ? 'tulsi' : 'carewheels'] : null, status === 'delivered' ? 'paid' : 'due'],
     );
   };
   await order('sushila', 'vikram', [['RENT-BED', 1], ['RENT-WC', 1]], 'delivered', 100);
@@ -485,6 +511,15 @@ export async function seedDemo() {
   await order('gopal', 'gopal', [['MED-CALC', 2], ['MED-VITD', 1]], 'delivered', 12);
   await order('ramesh', 'priya', [['EQ-WALKER', 1]], 'out_for_delivery', 1);
   await order('lakshmi', 'lakshmi', [['MED-PCM650', 2], ['MED-ORS', 1]], 'placed', 0);
+  await order('sushila', 'vikram', [['RENT-MONITOR', 1]], 'delivered', 3);
+
+  // ── Home ICU: Sushila is on home oxygen with monitoring after a heart-failure admission ──
+  await db.query(
+    `INSERT INTO icu_episodes (patient_id, status, care_level, equipment, doctor_id, nurse_id, vitals_every_minutes, notes, created_by, created_at, activated_at)
+     VALUES ($1,'active','oxygen',$2,$3,$4,360,$5,$6, now() - interval '4 days', now() - interval '3 days')`,
+    [ids.sushila, ['oxygen_concentrator', 'multipara_monitor', 'hospital_bed'], ids.rahul, ids.deepa,
+      'Post heart-failure admission. Oxygen 2 L/min to keep SpO2 at or above 92%. Daily weight; fluid restriction 1.5 L.', ids.admin],
+  );
 }
 
 export async function seedIfEmpty() {

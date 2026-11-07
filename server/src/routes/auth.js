@@ -56,7 +56,8 @@ async function profileFor(user) {
   if (user.role === 'patient') {
     return db.one(
       `SELECT date_of_birth, gender, blood_group, conditions, allergies, emergency_contact, mobility, reminder_channels, family_code,
-              care_manager_id, (SELECT name FROM users WHERE id = care_manager_id) AS care_manager_name
+              care_manager_id, (SELECT name FROM users WHERE id = care_manager_id) AS care_manager_name,
+              insurer_org_id, policy_number, (SELECT name FROM organisations WHERE id = insurer_org_id) AS insurer_name
        FROM patient_profiles WHERE user_id = $1`,
       [user.id],
     );
@@ -67,6 +68,9 @@ async function profileFor(user) {
        FROM professional_profiles WHERE user_id = $1`,
       [user.id],
     );
+  }
+  if (user.role === 'partner') {
+    return db.one(`SELECT o.id AS org_id, o.kind AS org_kind, o.name AS org_name FROM users u JOIN organisations o ON o.id = u.org_id WHERE u.id = $1`, [user.id]);
   }
   return null;
 }
@@ -174,6 +178,8 @@ const UpdateSchema = z.object({
   emergencyContact: z.string().trim().max(120).nullable().optional(),
   mobility: z.enum(['independent', 'needs_support', 'wheelchair', 'bedridden']).nullable().optional(),
   reminderChannels: z.array(z.enum(['app', 'sms', 'whatsapp', 'voice'])).min(1).optional(),
+  insurerOrgId: z.uuid().nullable().optional(),
+  policyNumber: z.string().trim().max(40).nullable().optional(),
   // professional
   available: z.boolean().optional(),
   specialization: z.string().trim().max(80).nullable().optional(),
@@ -197,6 +203,9 @@ router.patch('/me', requireAuth, validate(UpdateSchema), async (req, res) => {
     await db.query(`UPDATE users SET ${userSet.sql} WHERE id = $${userSet.values.length + 1}`, [...userSet.values, req.user.id]);
   }
   if (req.user.role === 'patient') {
+    if (b.insurerOrgId && !(await db.one(`SELECT 1 FROM organisations WHERE id = $1 AND kind = 'insurer' AND active`, [b.insurerOrgId]))) {
+      throw badRequest('Choose an insurer from the list', [{ field: 'insurerOrgId', message: 'Unknown insurer' }]);
+    }
     const s = setClause({
       date_of_birth: b.dateOfBirth,
       gender: b.gender,
@@ -206,6 +215,8 @@ router.patch('/me', requireAuth, validate(UpdateSchema), async (req, res) => {
       emergency_contact: b.emergencyContact,
       mobility: b.mobility,
       reminder_channels: b.reminderChannels,
+      insurer_org_id: b.insurerOrgId,
+      policy_number: b.policyNumber,
     });
     if (s.values.length) await db.query(`UPDATE patient_profiles SET ${s.sql} WHERE user_id = $${s.values.length + 1}`, [...s.values, req.user.id]);
   }

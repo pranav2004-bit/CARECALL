@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
+  BedDouble,
+  Building2,
+  FlaskConical,
+  Package,
+  ShieldCheck,
   Bell,
   CalendarCheck,
   ClipboardList,
@@ -70,13 +75,31 @@ const NAV = {
     { to: '/admin/bookings', label: 'Bookings', icon: CalendarCheck, mobile: true },
     { to: '/admin/insights', label: 'AI insights', short: 'Insights', icon: BarChart3 },
     { to: '/admin/people', label: 'People', icon: Stethoscope },
+    { to: '/admin/icu', label: 'Home ICU', icon: BedDouble },
     { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+    { to: '/admin/partners', label: 'Partners', icon: Building2 },
     { to: '/admin/enquiries', label: 'Partner enquiries', icon: Inbox },
     { to: '/admin/system', label: 'System', icon: Server },
   ],
 };
 
-const ROLE_LABEL = { patient: 'Patient', family: 'Family member', professional: 'Professional', admin: 'Operations' };
+/** Partner portal navigation depends on what kind of partner the organisation is. */
+const PARTNER_WORK = {
+  lab: { to: '/partner/lab', label: 'Lab visits', short: 'Visits', icon: FlaskConical },
+  pharmacy: { to: '/partner/orders', label: 'Orders', icon: Package },
+  supplier: { to: '/partner/orders', label: 'Orders', icon: Package },
+  corporate: { to: '/partner/members', label: 'Covered parents', short: 'Members', icon: Users },
+  insurer: { to: '/partner/policyholders', label: 'Policyholders', icon: ShieldCheck },
+};
+function partnerNav(kind) {
+  return [
+    { to: '/partner', label: 'Overview', icon: LayoutDashboard, mobile: true, end: true },
+    ...(PARTNER_WORK[kind] ? [{ ...PARTNER_WORK[kind], mobile: true }] : []),
+    { to: '/profile', label: 'Profile', icon: UserRound, mobile: true },
+  ];
+}
+
+const ROLE_LABEL = { patient: 'Patient', family: 'Family member', professional: 'Professional', admin: 'Operations', partner: 'Partner' };
 
 function NotificationsButton() {
   const { unread, setUnread } = useSocket();
@@ -189,7 +212,7 @@ export default function AppShell() {
   const location = useLocation();
   const [sosOpen, setSosOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const items = NAV[user.role] ?? [];
+  const items = user.role === 'partner' ? partnerNav(user.profile?.org_kind) : NAV[user.role] ?? [];
   const mobileItems = items.filter((i) => i.mobile).slice(0, 4);
   const moreItems = items.filter((i) => !mobileItems.includes(i));
   const canSos = user.role === 'patient' || user.role === 'family';
@@ -201,7 +224,7 @@ export default function AppShell() {
     navigate('/login');
   };
 
-  const subtitle = user.role === 'professional' ? PRO_KIND[user.profile?.kind] ?? 'Professional' : ROLE_LABEL[user.role];
+  const subtitle = user.role === 'professional' ? PRO_KIND[user.profile?.kind] ?? 'Professional' : user.role === 'partner' ? user.profile?.org_name ?? 'Partner' : ROLE_LABEL[user.role];
 
   return (
     <div className="shell">

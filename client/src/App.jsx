@@ -43,6 +43,14 @@ const AdminPeople = lazy(() => import('./pages/admin/People.jsx'));
 const AdminOrders = lazy(() => import('./pages/admin/Orders.jsx'));
 const AdminEnquiries = lazy(() => import('./pages/admin/Enquiries.jsx'));
 const AdminSystem = lazy(() => import('./pages/admin/System.jsx'));
+const AdminPartners = lazy(() => import('./pages/admin/Partners.jsx'));
+const AdminIcu = lazy(() => import('./pages/admin/HomeIcu.jsx'));
+const partnerPage = (name) => lazy(() => import('./pages/partner/Partner.jsx').then((m) => ({ default: m[name] })));
+const PartnerHome = partnerPage('PartnerHome');
+const LabVisits = partnerPage('LabVisits');
+const PartnerOrders = partnerPage('PartnerOrders');
+const CorporateMembers = partnerPage('CorporateMembers');
+const Policyholders = partnerPage('Policyholders');
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 
 function Loading() {
@@ -126,6 +134,14 @@ export default function App() {
                   <Route path="/admin/orders" element={<RequireAuth roles={['admin']}><AdminOrders /></RequireAuth>} />
                   <Route path="/admin/enquiries" element={<RequireAuth roles={['admin']}><AdminEnquiries /></RequireAuth>} />
                   <Route path="/admin/system" element={<RequireAuth roles={['admin']}><AdminSystem /></RequireAuth>} />
+                  <Route path="/admin/partners" element={<RequireAuth roles={['admin']}><AdminPartners /></RequireAuth>} />
+                  <Route path="/admin/icu" element={<RequireAuth roles={['admin']}><AdminIcu /></RequireAuth>} />
+
+                  <Route path="/partner" element={<RequireAuth roles={['partner']}><PartnerHome /></RequireAuth>} />
+                  <Route path="/partner/lab" element={<RequireAuth roles={['partner']}><LabVisits /></RequireAuth>} />
+                  <Route path="/partner/orders" element={<RequireAuth roles={['partner']}><PartnerOrders /></RequireAuth>} />
+                  <Route path="/partner/members" element={<RequireAuth roles={['partner']}><CorporateMembers /></RequireAuth>} />
+                  <Route path="/partner/policyholders" element={<RequireAuth roles={['partner']}><Policyholders /></RequireAuth>} />
                   <Route path="*" element={<NotFound />} />
                 </Route>
               </Routes>

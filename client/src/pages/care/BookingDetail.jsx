@@ -8,6 +8,7 @@ import { api } from '../../lib/api.js';
 import { fmtDateTime, fmtTime, inr, PRO_KIND, timeAgo } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import MapView, { PIN } from '../../components/MapView.jsx';
+import PayButton from '../../components/PayButton.jsx';
 import { Async, Avatar, Badge, Dialog, Field, FormError, StatusBadge } from '../../components/ui.jsx';
 
 const STEPS = [
@@ -151,6 +152,9 @@ export default function BookingDetail() {
                 <Link to={`/visit/${b.id}/call`} className="btn primary lg">
                   <Video size={20} /> Join video call
                 </Link>
+              )}
+              {b.status !== 'cancelled' && !b.covered_by_plan && b.price > 0 && b.payment_status !== 'paid' && user.role !== 'admin' && (
+                <PayButton kind="booking" id={b.id} label={`Pay ${inr(b.price)} online`} onPaid={state.reload} />
               )}
               {['requested', 'assigned', 'en_route'].includes(b.status) && user.role !== 'admin' && (
                 <button type="button" className="btn" onClick={() => setCancelOpen(true)}>

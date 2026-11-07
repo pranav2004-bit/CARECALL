@@ -8,6 +8,7 @@ import { api } from '../../lib/api.js';
 import { fmtDateTime, fmtDay, fmtTime, timeAgo } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import { RISK_DISCLAIMER, RiskCards, VitalTiles } from '../../components/care.jsx';
+import { IcuBanner } from '../../components/icu.jsx';
 import { Async, Badge, Dialog, Field, FormError, Meter, StatusBadge } from '../../components/ui.jsx';
 
 const HEALTH = {
@@ -135,6 +136,8 @@ export default function FamilyDashboard() {
                 )}
               </div>
             </div>
+
+            <IcuBanner path={`/icu?patientId=${p.id}`} />
 
             {activeAlerts.map((a) => (
               <Link key={a.id} to={`/alerts/${a.id}`} className={`callout ${a.severity === 'critical' ? 'danger' : 'warn'}`} style={{ textDecoration: 'none', color: 'inherit' }}>

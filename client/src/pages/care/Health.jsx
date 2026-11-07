@@ -9,6 +9,8 @@ import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import { LineChart } from '../../components/charts.jsx';
 import { RISK_DISCLAIMER, RiskCards } from '../../components/care.jsx';
 import { Async, Badge, Dialog, Empty, Field, FormError, LoadingBlock, PageHead } from '../../components/ui.jsx';
+import { IcuBanner } from '../../components/icu.jsx';
+import VoiceCheckin from '../../components/VoiceCheckin.jsx';
 
 const STATUS = {
   stable: { label: 'Stable', tone: 'ok' },
@@ -204,6 +206,7 @@ function Devices() {
                     <option value="glucometer">Glucometer</option>
                     <option value="pulse_oximeter">Pulse oximeter</option>
                     <option value="fall_sensor">Fall sensor</option>
+                    <option value="camera">Room camera (fall detection)</option>
                   </select>
                 )}
               </Field>
@@ -288,6 +291,8 @@ export default function Health() {
         }
       />
 
+      <IcuBanner path={q('/icu')} />
+
       {!t ? (
         <LoadingBlock />
       ) : (
@@ -333,6 +338,8 @@ export default function Health() {
           </section>
         </>
       )}
+
+      <VoiceCheckin />
 
       <div className="grid cols-2" style={{ alignItems: 'start' }}>
         <Devices />

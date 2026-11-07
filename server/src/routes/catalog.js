@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { db } from '../db/index.js';
 import { validate } from '../middleware/validate.js';
 import { adminIds, notify } from '../services/notify.js';
+import { listInsurers } from './partners.js';
 
 const router = Router();
 
@@ -14,6 +15,10 @@ router.get('/services', async (req, res) => {
 
 router.get('/plans', async (req, res) => {
   res.json({ plans: await db.many('SELECT * FROM plans ORDER BY sort_order') });
+});
+
+router.get('/insurers', async (req, res) => {
+  res.json({ insurers: await listInsurers() });
 });
 
 router.get('/products', async (req, res) => {

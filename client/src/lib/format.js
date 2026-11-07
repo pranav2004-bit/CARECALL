@@ -111,6 +111,7 @@ export const CATEGORY = {
   diagnostics: 'Diagnostics at home',
   physio: 'Physiotherapy & rehab',
   senior_living: 'Senior living support',
+  icu: 'Home ICU',
 };
 
 export const RISK_TONE = { low: 'ok', moderate: 'warn', high: 'danger' };

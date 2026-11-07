@@ -7,6 +7,8 @@ One app for two audiences. The account that signs in decides which experience is
   - **Visits:** upcoming visits with live status, and booking (service, home or video, standard or priority slot, date and time, notes).
   - **Assistant:** symptom check with urgency, reasons and safe first steps. It can book a visit or raise an SOS automatically if you allow it.
   - **Health:** recent readings and manual entry.
+  - **More:** health records (summary, visit reports, documents), pharmacy and equipment (cart, prescription check, orders) and care plans.
+  - **Visit detail:** live tracking map with ETA, joining the video call, paying online (both open the web portal in the browser), the visit report and cancelling.
 - **Caregiver app** (doctors, nurses, physiotherapists, caregivers, lab technicians)
   - **Schedule:** upcoming visits, plus AI recommendations for each patient.
   - **Visit:** start travel, which streams live location to the family's map. Then check in by GPS, record vitals, write care notes, and complete the visit with an assessment, follow-up and payment collected.
@@ -31,6 +33,8 @@ On Chrome or the iOS simulator:
 ```bash
 flutter run -d chrome --dart-define=API_URL=http://localhost:4000
 ```
+
+Set `WEB_URL` too if the web portal is not served from the API's address (for example `--dart-define=WEB_URL=http://localhost:5173` in development). It is used for video calls, online payment and document uploads.
 
 The app authenticates with a Bearer token stored in `shared_preferences`. The token is the same session JWT the web portal keeps in a cookie.
 

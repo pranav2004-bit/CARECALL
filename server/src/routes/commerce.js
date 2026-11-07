@@ -41,46 +41,98 @@ router.post('/orders', requireRole('patient', 'family'), validate(OrderSchema), 
     const doc = await db.one(`SELECT id FROM documents WHERE id = $1 AND patient_id = $2`, [b.prescriptionDocumentId, patientId]);
     if (!doc) throw badRequest('Attached prescription not found for this patient');
   }
-  const patient = await db.one('SELECT address FROM users WHERE id = $1', [patientId]);
+  const patient = await db.one('SELECT address, city FROM users WHERE id = $1', [patientId]);
   const address = b.address || patient.address;
   if (!address) throw badRequest('Add a delivery address');
-  const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-  const deliveryFee = subtotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
+  const cartTotal = lines.reduce((s, l) => s + l.lineTotal, 0);
+  const deliveryFee = cartTotal >= FREE_DELIVERY_ABOVE ? 0 : DELIVERY_FEE;
 
-  const order = await db.transaction(async (tx) => {
+  // Medicines go to a partner pharmacy and equipment to a partner supplier (one in the
+  // patient's city when there is one), so a mixed cart becomes one order per partner.
+  // The delivery fee is charged once, on the first order.
+  const groups = [
+    { kind: 'pharmacy', lines: lines.filter((l) => byId.get(l.productId).category === 'medicine') },
+    { kind: 'supplier', lines: lines.filter((l) => byId.get(l.productId).category === 'equipment') },
+  ].filter((g) => g.lines.length);
+  for (const g of groups) g.partner = await routeToPartner(g.kind, patient.city);
+
+  const orders = await db.transaction(async (tx) => {
     for (const l of lines) {
       const { rows } = await tx.query('UPDATE products SET stock = stock - $1 WHERE id = $2 AND stock >= $1 RETURNING id', [l.quantity, l.productId]);
       if (!rows.length) throw badRequest(`${l.name} just went out of stock`);
     }
-    const { rows } = await tx.query(
-      `INSERT INTO orders (reference, patient_id, placed_by, items, subtotal, delivery_fee, total, address, prescription_document_id, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'placed') RETURNING *`,
-      [makeReference('OR'), patientId, req.user.id, JSON.stringify(lines), subtotal, deliveryFee, subtotal + deliveryFee, address, b.prescriptionDocumentId ?? null],
-    );
-    return rows[0];
+    const created = [];
+    for (const [i, g] of groups.entries()) {
+      const subtotal = g.lines.reduce((s, l) => s + l.lineTotal, 0);
+      const fee = i === 0 ? deliveryFee : 0;
+      const rx = g.lines.some((l) => l.rxRequired) ? b.prescriptionDocumentId ?? null : null;
+      const { rows } = await tx.query(
+        `INSERT INTO orders (reference, patient_id, placed_by, items, subtotal, delivery_fee, total, address, prescription_document_id, status, partner_org_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'placed',$10) RETURNING *`,
+        [makeReference('OR'), patientId, req.user.id, JSON.stringify(g.lines), subtotal, fee, subtotal + fee, address, rx, g.partner?.id ?? null],
+      );
+      created.push(rows[0]);
+    }
+    return created;
   });
-  await notify(await adminIds(), { kind: 'order', title: `New order ${order.reference}`, body: `${lines.length} item(s) · ₹${order.total}`, link: '/admin/orders' });
-  res.status(201).json({ order });
+  for (const [i, order] of orders.entries()) {
+    const partner = groups[i].partner;
+    const payload = { kind: 'order', title: `New order ${order.reference}`, body: `${order.items.length} item(s) · ₹${order.total}`, link: partner ? '/partner/orders' : '/admin/orders' };
+    await notify(partner ? await partnerUserIds(partner.id) : await adminIds(), payload);
+  }
+  res.status(201).json({ order: orders[0], orders });
 });
+
+/** Active partner of a kind, preferring one in the patient's city. */
+async function routeToPartner(kind, city) {
+  return db.one(
+    `SELECT id, name FROM organisations WHERE kind = $1 AND active
+     ORDER BY (lower(coalesce(city, '')) = lower(coalesce($2, ''))) DESC, created_at LIMIT 1`,
+    [kind, city ?? ''],
+  );
+}
+
+/** Platinum plans: the nearest available nurse becomes the patient's dedicated care manager. */
+export async function assignCareManager(patientId) {
+  const existing = await db.one('SELECT care_manager_id FROM patient_profiles WHERE user_id = $1', [patientId]);
+  if (existing?.care_manager_id) return null;
+  const patient = await db.one('SELECT lat, lng FROM users WHERE id = $1', [patientId]);
+  const nurse = await findBestProfessional({ kind: 'nurse', lat: patient.lat, lng: patient.lng, scheduledAt: new Date().toISOString(), durationMinutes: 1 });
+  if (!nurse) return null;
+  await db.query('UPDATE patient_profiles SET care_manager_id = $1 WHERE user_id = $2', [nurse.id, patientId]);
+  await notify([nurse.id], { kind: 'care_manager', title: 'You are now a care manager', body: 'A Platinum Care member has been assigned to you.', link: '/pro/patients' });
+  return { id: nurse.id, name: nurse.name };
+}
+
+export async function partnerUserIds(orgId) {
+  return (await db.many(`SELECT id FROM users WHERE role = 'partner' AND org_id = $1`, [orgId])).map((r) => r.id);
+}
 
 router.get('/orders', async (req, res) => {
   if (req.user.role === 'admin') {
     const status = req.query.status;
     const rows = await db.many(
-      `SELECT o.*, u.name AS patient_name, u.phone AS patient_phone FROM orders o JOIN users u ON u.id = o.patient_id
+      `SELECT o.*, u.name AS patient_name, u.phone AS patient_phone, org.name AS partner_name
+       FROM orders o JOIN users u ON u.id = o.patient_id LEFT JOIN organisations org ON org.id = o.partner_org_id
        ${status ? 'WHERE o.status = $1' : ''} ORDER BY o.created_at DESC LIMIT 100`,
       status ? [status] : [],
     );
     return res.json({ orders: rows });
   }
   const patientId = await resolvePatientId(req);
-  res.json({ orders: await db.many('SELECT * FROM orders WHERE patient_id = $1 ORDER BY created_at DESC LIMIT 50', [patientId]) });
+  res.json({
+    orders: await db.many(
+      `SELECT o.*, org.name AS partner_name FROM orders o LEFT JOIN organisations org ON org.id = o.partner_org_id
+       WHERE o.patient_id = $1 ORDER BY o.created_at DESC LIMIT 50`,
+      [patientId],
+    ),
+  });
 });
 
 const NEXT_STATUS = { placed: ['confirmed', 'cancelled'], confirmed: ['out_for_delivery', 'cancelled'], out_for_delivery: ['delivered'], delivered: [], cancelled: [] };
 const STATUS_TEXT = { confirmed: 'confirmed and being packed', out_for_delivery: 'out for delivery', delivered: 'delivered', cancelled: 'cancelled' };
 
-async function setOrderStatus(order, status) {
+export async function setOrderStatus(order, status) {
   if (!NEXT_STATUS[order.status].includes(status)) throw badRequest(`Cannot move an order from ${order.status.replaceAll('_', ' ')} to ${status.replaceAll('_', ' ')}`);
   const updated = await db.one(`UPDATE orders SET status = $1, updated_at = now() WHERE id = $2 RETURNING *`, [status, order.id]);
   if (status === 'cancelled') {
@@ -151,20 +203,7 @@ router.post(
       return rows[0];
     });
 
-    // Platinum: assign the nearest available nurse as the dedicated care manager.
-    let careManager = null;
-    if (plan.includes_care_manager) {
-      const existing = await db.one('SELECT care_manager_id FROM patient_profiles WHERE user_id = $1', [patientId]);
-      if (!existing?.care_manager_id) {
-        const patient = await db.one('SELECT lat, lng FROM users WHERE id = $1', [patientId]);
-        const nurse = await findBestProfessional({ kind: 'nurse', lat: patient.lat, lng: patient.lng, scheduledAt: new Date().toISOString(), durationMinutes: 1 });
-        if (nurse) {
-          await db.query('UPDATE patient_profiles SET care_manager_id = $1 WHERE user_id = $2', [nurse.id, patientId]);
-          careManager = { id: nurse.id, name: nurse.name };
-          await notify([nurse.id], { kind: 'care_manager', title: 'You are now a care manager', body: 'A Platinum Care member has been assigned to you.', link: '/pro/patients' });
-        }
-      }
-    }
+    const careManager = plan.includes_care_manager ? await assignCareManager(patientId) : null;
     const watchers = await patientWatchers(patientId);
     await notify([patientId, ...watchers.map((w) => w.id)], {
       kind: 'subscription',

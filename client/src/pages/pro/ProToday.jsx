@@ -10,6 +10,8 @@ import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import { BookingRow } from '../../components/care.jsx';
 import MapView, { PIN } from '../../components/MapView.jsx';
 import { Async, Badge, Empty, Kpi, PageHead } from '../../components/ui.jsx';
+import { CARE_LEVEL, EpisodeActions, ICU_STATUS, vitalsOverdue } from '../../components/icu.jsx';
+import { timeAgo } from '../../lib/format.js';
 
 function AvailabilityToggle() {
   const { user, setUser } = useAuth();
@@ -40,6 +42,7 @@ export default function ProToday() {
   const schedule = useApi('/pro/schedule');
   const recs = useApi('/pro/recommendations');
   const earnings = useApi('/pro/earnings');
+  const icu = useApi('/icu');
   useSocketEvent('notification', (n) => n.kind === 'booking' && schedule.reload());
   useSocketEvent('booking:update', () => schedule.reload());
 
@@ -110,6 +113,35 @@ export default function ProToday() {
                     .map((b, i) => ({ id: b.id, lat: b.lat, lng: b.lng, icon: PIN.home(String(i + 1)), popup: `${i + 1}. ${b.patient_name} — ${b.service_name}` })),
                 ]}
               />
+            </section>
+          )}
+
+          {icu.data?.episodes.some((e) => e.status !== 'closed') && (
+            <section className="card">
+              <div className="card-head">
+                <h2>Home ICU patients</h2>
+              </div>
+              <ul className="list">
+                {icu.data.episodes
+                  .filter((e) => e.status !== 'closed')
+                  .map((e) => (
+                    <li key={e.id} className="row wrap" style={{ '--gap': '10px' }}>
+                      <div className="grow">
+                        <Link to={`/pro/patients/${e.patient_id}`} className="strong">
+                          {e.patient_name}
+                        </Link>
+                        <div className="small muted">
+                          {CARE_LEVEL[e.care_level]} · vitals every {e.vitals_every_minutes} min · last {e.last_vitals_at ? timeAgo(e.last_vitals_at) : 'none'}
+                        </div>
+                      </div>
+                      <Badge tone={ICU_STATUS[e.status].tone} dot>
+                        {ICU_STATUS[e.status].label}
+                      </Badge>
+                      {vitalsOverdue(e) && <Badge tone="danger">Vitals overdue</Badge>}
+                      <EpisodeActions episode={e} onChange={icu.reload} />
+                    </li>
+                  ))}
+              </ul>
             </section>
           )}
 

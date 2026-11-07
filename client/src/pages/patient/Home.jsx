@@ -6,6 +6,7 @@ import { fmtDate } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import { DoseList, NextVisit, VitalTiles } from '../../components/care.jsx';
 import { Async, Badge, LoadingBlock, StatusBadge } from '../../components/ui.jsx';
+import { IcuBanner } from '../../components/icu.jsx';
 
 const ACTIONS = [
   { to: '/assistant', icon: Sparkles, title: 'I’m not feeling well', text: 'Describe symptoms to the health assistant', tone: 'accent' },
@@ -36,6 +37,8 @@ export default function Home() {
         </div>
         <h1>Hello, {user.name.split(' ')[0]}</h1>
       </div>
+
+      <IcuBanner path="/icu" />
 
       {activeAlerts.map((a) => (
         <Link key={a.id} to={`/alerts/${a.id}`} className={`callout ${a.severity === 'critical' ? 'danger' : 'warn'}`} style={{ textDecoration: 'none', color: 'inherit' }}>

@@ -34,6 +34,10 @@ export function errorHandler(err, req, res, next) {
   if (err?.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Malformed JSON body' });
   }
+  // PostgreSQL "invalid text representation" — e.g. /bookings/not-a-uuid.
+  if (err?.code === '22P02') {
+    return res.status(404).json({ error: 'Not found' });
+  }
   if (err?.code === 'LIMIT_FILE_SIZE') {
     return res.status(413).json({ error: 'File is too large (max 10 MB)' });
   }

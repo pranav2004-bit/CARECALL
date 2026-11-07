@@ -6,6 +6,7 @@ import { api } from '../../lib/api.js';
 import { CATEGORY, fmtDate, inr } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import { Async, Badge, Dialog, FormError, Meter, PageHead } from '../../components/ui.jsx';
+import PayButton from '../../components/PayButton.jsx';
 
 export default function Plans() {
   useDocumentTitle('Care plans');
@@ -59,7 +60,11 @@ export default function Plans() {
                   </div>
                 </div>
                 <div className="row wrap" style={{ '--gap': '8px' }}>
-                  <Badge tone={d.current.payment_status === 'paid' ? 'ok' : 'warn'}>{d.current.payment_status === 'paid' ? 'Paid' : 'Payment due'}</Badge>
+                  {d.current.sponsor_name ? (
+                    <Badge tone="brand">Paid by {d.current.sponsor_name}</Badge>
+                  ) : (
+                    <Badge tone={d.current.payment_status === 'paid' ? 'ok' : 'warn'}>{d.current.payment_status === 'paid' ? 'Paid' : 'Payment due'}</Badge>
+                  )}
                   <span className="small muted">Renews {fmtDate(d.current.renews_at, { year: 'numeric' })}</span>
                 </div>
               </div>
@@ -81,8 +86,11 @@ export default function Plans() {
                   })}
                 </div>
               )}
-              {d.current.payment_status !== 'paid' && (
-                <p className="small muted">Our care team will share a UPI payment link before renewal. Online card payments are not enabled in this pilot.</p>
+              {d.current.payment_status !== 'paid' && !d.current.sponsor_name && (
+                <div className="row wrap" style={{ '--gap': '12px' }}>
+                  <PayButton kind="subscription" id={d.current.subscription_id} label={`Pay ${inr(d.current.price_monthly)} online`} onPaid={sub.reload} />
+                  <p className="small muted">You can also pay by UPI or cash to the care team before renewal.</p>
+                </div>
               )}
               <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={cancel}>
                 Cancel plan
@@ -167,7 +175,7 @@ export default function Plans() {
         {choosing && (
           <div className="stack">
             <p>
-              {inr(choosing.price_monthly)} per month, starting today{current ? `. ${current.name} ends now` : ''}. Payment is collected by UPI before the first renewal.
+              {inr(choosing.price_monthly)} per month, starting today{current ? `. ${current.name} ends now` : ''}. Pay online, or by UPI or cash before the first renewal.
             </p>
             {choosing.includes_care_manager && <p className="small muted">A nurse from your area will be assigned as the dedicated care manager.</p>}
             <FormError error={state.error} />

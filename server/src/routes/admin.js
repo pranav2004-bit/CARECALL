@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { azureOpenAIConfigured, config, twilioConfigured } from '../config.js';
+import { azureOpenAIConfigured, config, razorpayConfigured, twilioConfigured } from '../config.js';
 import { db } from '../db/index.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { notFound } from '../middleware/errors.js';
@@ -258,6 +258,8 @@ router.get('/integrations', async (req, res) => {
     twilio: twilioConfigured(),
     twilioSms: twilioConfigured() && Boolean(config.twilio.smsFrom),
     twilioWhatsApp: twilioConfigured() && Boolean(config.twilio.whatsappFrom),
+    razorpay: razorpayConfigured(),
+    razorpayWebhook: razorpayConfigured() && Boolean(config.razorpay.webhookSecret),
   });
 });
 

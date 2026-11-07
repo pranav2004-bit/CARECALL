@@ -47,7 +47,9 @@ export async function recordVitals(patientId, v, { source, recordedBy = null, de
     ],
   );
   const alerts = [];
-  for (const finding of evaluateReading(row)) {
+  const icu = await db.one(`SELECT 1 FROM icu_episodes WHERE patient_id = $1 AND status = 'active'`, [patientId]);
+  const device = deviceId ? await db.one('SELECT kind FROM devices WHERE id = $1', [deviceId]) : null;
+  for (const finding of evaluateReading(row, { icu: Boolean(icu), fallSource: device?.kind === 'camera' ? 'camera' : 'wearable' })) {
     const { alert, deduplicated } = await raiseAlert(patientId, {
       ...finding,
       data: { vitalId: row.id, source },
@@ -56,6 +58,12 @@ export async function recordVitals(patientId, v, { source, recordedBy = null, de
     });
     if (!deduplicated) alerts.push(alert);
   }
+  // A fresh reading closes any "ICU vitals overdue" gap.
+  await db.query(
+    `UPDATE alerts SET status = 'resolved', resolved_at = now(), resolved_by = $2, resolution_note = 'Vitals recorded'
+     WHERE patient_id = $1 AND type = 'icu_monitoring_gap' AND status <> 'resolved'`,
+    [patientId, recordedBy],
+  );
   emitToUser(patientId, 'vitals', row);
   for (const w of await patientWatchers(patientId)) emitToUser(w.id, 'vitals', row);
   return { vital: row, alerts };

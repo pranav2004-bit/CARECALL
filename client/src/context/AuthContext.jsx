@@ -53,5 +53,5 @@ export const useAuth = () => useContext(AuthContext);
 /** Where each role lands after signing in. */
 export function homeFor(user) {
   if (!user) return '/';
-  return { patient: '/home', family: '/family', professional: '/pro', admin: '/admin' }[user.role] ?? '/';
+  return { patient: '/home', family: '/family', professional: '/pro', admin: '/admin', partner: '/partner' }[user.role] ?? '/';
 }

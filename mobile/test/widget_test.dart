@@ -81,6 +81,11 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Taken'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.text('Visits'), findsOneWidget);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Health records'), findsOneWidget);
+    expect(find.text('Pharmacy & equipment'), findsOneWidget);
+    expect(find.text('Care plans'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('carecall.token'), 't0k3n');
   });

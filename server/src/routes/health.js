@@ -10,6 +10,7 @@ import { validate } from '../middleware/validate.js';
 import { assertPatientAccess, resolvePatientId } from '../services/access.js';
 import { healthTwin } from '../services/risk.js';
 import { materialiseDoses } from '../services/scheduler.js';
+import { PROMPTS, recordVoiceCheckin } from '../services/voice.js';
 import { emitToUser } from '../services/realtime.js';
 import { recordVitals, VitalsSchema } from '../services/vitals.js';
 
@@ -87,7 +88,7 @@ router.get('/devices', async (req, res) => {
 router.post(
   '/devices',
   requireRole('patient', 'family', 'admin'),
-  validate(z.object({ patientId: z.uuid().optional(), name: z.string().trim().min(2).max(60), kind: z.enum(['wearable', 'bp_monitor', 'glucometer', 'pulse_oximeter', 'fall_sensor']).default('wearable') })),
+  validate(z.object({ patientId: z.uuid().optional(), name: z.string().trim().min(2).max(60), kind: z.enum(['wearable', 'bp_monitor', 'glucometer', 'pulse_oximeter', 'fall_sensor', 'camera']).default('wearable') })),
   async (req, res) => {
     const patientId = await resolvePatientId(req);
     const key = `ccd_${crypto.randomBytes(24).toString('hex')}`;
@@ -207,6 +208,35 @@ router.get('/adherence', async (req, res) => {
   const taken = rows.reduce((s, r) => s + r.taken, 0);
   const due = rows.reduce((s, r) => s + r.due, 0);
   res.json({ days: rows, rate: due ? Math.round((taken / due) * 100) : null });
+});
+
+// ── Voice check-ins (speech measurements only; audio never leaves the device) ──
+const VoiceSchema = z.object({
+  patientId: z.uuid().optional(),
+  promptId: z.enum(Object.keys(PROMPTS)),
+  durationS: z.number().min(2).max(120),
+  wordsPerMinute: z.number().min(20).max(300),
+  speechRatio: z.number().min(0.05).max(1),
+  pauseCount: z.number().int().min(0).max(200),
+  meanPause: z.number().min(0).max(10),
+  pitchVariability: z.number().min(0).max(200).nullable().optional(),
+});
+
+router.get('/voice', async (req, res) => {
+  const patientId = await resolvePatientId(req);
+  const checkins = await db.many(
+    `SELECT id, prompt_id, duration_s::float, words_per_minute::float, speech_ratio::float, pause_count, mean_pause_s::float,
+            pitch_variability::float, flags, created_at
+     FROM voice_checkins WHERE patient_id = $1 ORDER BY created_at DESC LIMIT 30`,
+    [patientId],
+  );
+  res.json({ prompts: PROMPTS, checkins });
+});
+
+router.post('/voice', requireRole('patient', 'family', 'professional'), validate(VoiceSchema), async (req, res) => {
+  const patientId = await resolvePatientId(req);
+  const result = await recordVoiceCheckin(patientId, req.body, req.user.id);
+  res.status(201).json(result);
 });
 
 // ── Digital health twin & predictive indicators ──

@@ -5,7 +5,8 @@ import { forbidden, notFound } from '../middleware/errors.js';
  * Who may see a patient's health data:
  *  - the patient themself
  *  - linked family members
- *  - professionals with an active/past (non-cancelled) booking for the patient, or their care manager
+ *  - professionals with an active/past (non-cancelled) booking for the patient, their care manager,
+ *    or the doctor / nurse of an open Home ICU episode
  *  - admins
  */
 export async function canAccessPatient(user, patientId) {
@@ -23,6 +24,8 @@ export async function canAccessPatient(user, patientId) {
         `SELECT 1 FROM bookings WHERE professional_id = $1 AND patient_id = $2 AND status <> 'cancelled'
          UNION ALL
          SELECT 1 FROM patient_profiles WHERE user_id = $2 AND care_manager_id = $1
+         UNION ALL
+         SELECT 1 FROM icu_episodes WHERE patient_id = $2 AND status <> 'closed' AND (doctor_id = $1 OR nurse_id = $1)
          LIMIT 1`,
         [user.id, patientId],
       ),

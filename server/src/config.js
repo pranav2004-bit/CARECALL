@@ -44,6 +44,11 @@ export const config = {
     smsFrom: env.TWILIO_SMS_FROM || '',
     whatsappFrom: env.TWILIO_WHATSAPP_FROM || '',
   },
+  razorpay: {
+    keyId: env.RAZORPAY_KEY_ID || '',
+    keySecret: env.RAZORPAY_KEY_SECRET || '',
+    webhookSecret: env.RAZORPAY_WEBHOOK_SECRET || '',
+  },
   // Doses still pending this many minutes after their scheduled time become "missed".
   missedDoseGraceMinutes: Number(env.MISSED_DOSE_GRACE_MINUTES || 60),
   schedulerIntervalMs: Number(env.SCHEDULER_INTERVAL_MS || 60_000),
@@ -54,3 +59,5 @@ export const azureOpenAIConfigured = () =>
   Boolean(config.azureOpenAI.endpoint && config.azureOpenAI.apiKey && config.azureOpenAI.deployment);
 
 export const twilioConfigured = () => Boolean(config.twilio.accountSid && config.twilio.authToken);
+
+export const razorpayConfigured = () => Boolean(config.razorpay.keyId && config.razorpay.keySecret);
