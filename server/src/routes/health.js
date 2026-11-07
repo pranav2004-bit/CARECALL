@@ -102,6 +102,32 @@ router.post(
   },
 );
 
+/**
+ * Room monitor: a phone or laptop in the patient's room runs pose detection in the browser
+ * (no video leaves the device) and reports a confirmed fall here. It is recorded against a
+ * "Room monitor" camera device so the alert says the camera saw the fall.
+ */
+router.post(
+  '/monitor/fall',
+  requireRole('patient', 'family'),
+  validate(z.object({ patientId: z.uuid().optional(), confidence: z.number().min(0).max(1).optional() })),
+  async (req, res) => {
+    const patientId = await resolvePatientId(req);
+    let device = await db.one(`SELECT id FROM devices WHERE patient_id = $1 AND kind = 'camera' AND name = 'Room monitor' AND revoked_at IS NULL`, [patientId]);
+    if (!device) {
+      // No key is ever issued for this device: it reports only through a signed-in session.
+      const placeholder = crypto.randomBytes(24).toString('hex');
+      device = await db.one(
+        `INSERT INTO devices (patient_id, name, kind, key_prefix, key_hash) VALUES ($1,'Room monitor','camera','browser-cam',$2) RETURNING id`,
+        [patientId, hashKey(placeholder)],
+      );
+    }
+    await db.query('UPDATE devices SET last_seen_at = now() WHERE id = $1', [device.id]);
+    const result = await recordVitals(patientId, { fallDetected: true }, { source: 'device', recordedBy: req.user.id, deviceId: device.id });
+    res.status(201).json({ alerts: result.alerts.map((a) => ({ id: a.id, type: a.type, status: a.status })) });
+  },
+);
+
 router.delete('/devices/:id', async (req, res) => {
   const device = await db.one('SELECT id, patient_id FROM devices WHERE id = $1 AND revoked_at IS NULL', [req.params.id]);
   if (!device) throw notFound('Device not found');

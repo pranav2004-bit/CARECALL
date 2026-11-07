@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Copy, Cpu, Plus, Trash2, TrendingDown, TrendingUp, Watch } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Camera, Copy, Cpu, Plus, Trash2, TrendingDown, TrendingUp, Watch } from 'lucide-react';
 import { usePatient } from '../../context/PatientContext.jsx';
 import { useSocketEvent } from '../../context/SocketContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -338,6 +339,21 @@ export default function Health() {
           </section>
         </>
       )}
+
+      <section className="card row wrap between" style={{ '--gap': '14px' }}>
+        <div className="row top" style={{ '--gap': '12px' }}>
+          <div className="icon-tile accent">
+            <Camera size={22} />
+          </div>
+          <div>
+            <div className="strong">Camera fall detection</div>
+            <div className="small muted">Turn a spare phone, tablet or laptop into a room monitor. Video stays on that device.</div>
+          </div>
+        </div>
+        <Link to="/monitor" className="btn">
+          Open room monitor
+        </Link>
+      </section>
 
       <VoiceCheckin />
 

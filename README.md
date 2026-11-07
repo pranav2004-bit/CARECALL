@@ -37,7 +37,7 @@ This repository contains the complete pilot:
   - **Insurers:** see their policyholders' visit and order statements, with amounts only and no clinical notes.
   - **Operations desk:** onboards partners and sees the commission each lab, pharmacy and supplier owes.
 - **CareCall Home ICU.** Each episode moves from assessment to active to closed, with a critical-care doctor, an ICU nurse and a home equipment list. Active episodes judge readings against tighter ICU limits (including low blood pressure) and alert when hourly readings are overdue.
-- **Room-camera fall detection.** Cameras or vision systems register as devices and post fall events to the same endpoint as wearables; the alerts say the camera saw the fall.
+- **Room-camera fall detection.** The Room monitor (Health monitor → Open room monitor) turns a spare phone, tablet or laptop into a fall camera. Pose detection runs in the browser, video never leaves the device, and a detected fall gives the person 10 seconds to tap "I'm OK" before the alert goes out. Third-party vision cameras can also register as devices and post fall events to the same endpoint as wearables.
 - **Voice check-ins.** The patient reads a short sentence aloud. The browser measures reading pace, pauses and pitch variation, and no audio is stored. A change against the person's own baseline that repeats across check-ins alerts the family to consider a doctor's review. It is a screening signal, not a diagnosis.
 - **Partner enquiries.** Website forms for corporate wellness, insurance, lab and pharmacy partnerships and Home ICU assessments.
 
@@ -115,7 +115,7 @@ flutter run --dart-define=API_URL=http://10.0.2.2:4000
 npm test
 ```
 
-That command runs **70 API tests** against an in-memory PostgreSQL: auth and access control, nearest-professional matching, the full visit lifecycle, triage, wearable and camera ingestion, alerts and SOS dispatch, medicine and appointment reminders, missed doses, orders and partner routing, partner portals and commissions, Razorpay checkout, signature checks and webhook (Razorpay's API stubbed), Home ICU, voice check-ins, plans, dashboards, and real-time sockets including video-call signalling.
+That command runs **71 API tests** against an in-memory PostgreSQL: auth and access control, nearest-professional matching, the full visit lifecycle, triage, wearable and camera ingestion, alerts and SOS dispatch, medicine and appointment reminders, missed doses, orders and partner routing, partner portals and commissions, Razorpay checkout, signature checks and webhook (Razorpay's API stubbed), Home ICU, voice check-ins, plans, dashboards, and real-time sockets including video-call signalling.
 
 ```bash
 cd mobile && flutter analyze && flutter test

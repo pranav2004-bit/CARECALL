@@ -32,7 +32,7 @@ The API is one deployable unit. In production it also serves the React build, so
 | Azure cloud | Azure-ready (App Service + Azure Database for PostgreSQL) | See `DEPLOYMENT.md`. |
 | Azure OpenAI | Integrated, optional | Without credentials, triage uses deterministic clinical rules. |
 | Azure IoT Hub | Compatible HTTP ingestion endpoint | IoT Hub message routing (or an Azure Function) forwards telemetry to `/api/ingest/vitals`. |
-| Azure Health Bot, AI Vision, Machine Learning | Not used | See `REQUIREMENTS.md` for what this means for camera fall detection and voice analysis. |
+| Azure Health Bot, AI Vision, Machine Learning | Not used | Camera fall detection uses MoveNet (TensorFlow.js) in the browser instead of a cloud vision service, so no video is uploaded. See `REQUIREMENTS.md` for voice analysis. |
 
 **PGlite** is PostgreSQL compiled to WebAssembly. It means development and tests need no database server, while production uses a real PostgreSQL through `DATABASE_URL` with the same SQL. `server/src/db/index.js` hides the driver behind `query(sql, params) → { rows }`. Both paths were exercised: tests and development run on PGlite, and the full mobile smoke test plus transactional flows were run over the PostgreSQL wire protocol via `pg`.
 

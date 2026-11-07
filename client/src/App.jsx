@@ -24,6 +24,7 @@ const Plans = lazy(() => import('./pages/care/Plans.jsx'));
 const Profile = lazy(() => import('./pages/care/Profile.jsx'));
 const AlertDetail = lazy(() => import('./pages/care/AlertDetail.jsx'));
 const VideoCall = lazy(() => import('./pages/care/VideoCall.jsx'));
+const RoomMonitor = lazy(() => import('./pages/care/RoomMonitor.jsx'));
 const FamilyDashboard = lazy(() => import('./pages/family/FamilyDashboard.jsx'));
 const MonthlyReport = lazy(() => import('./pages/family/MonthlyReport.jsx'));
 const LinkPatient = lazy(() => import('./pages/family/LinkPatient.jsx'));
@@ -116,6 +117,7 @@ export default function App() {
                   <Route path="/records" element={<RequireAuth roles={CARE}><NeedsPatient><Records /></NeedsPatient></RequireAuth>} />
                   <Route path="/store" element={<RequireAuth roles={CARE}><NeedsPatient><Store /></NeedsPatient></RequireAuth>} />
                   <Route path="/plans" element={<RequireAuth roles={CARE}><NeedsPatient><Plans /></NeedsPatient></RequireAuth>} />
+                  <Route path="/monitor" element={<RequireAuth roles={CARE}><NeedsPatient><RoomMonitor /></NeedsPatient></RequireAuth>} />
                   <Route path="/alerts/:id" element={<AlertDetail />} />
                   <Route path="/profile" element={<Profile />} />
 

@@ -246,6 +246,20 @@ describe('Home ICU', () => {
     assert.equal(list.body.episodes[0].status, 'closed');
   });
 
+  test('the browser room monitor reports a fall as a camera fall, for patient or family only', async () => {
+    const patient = await signUp('patient');
+    const family = await signUp('family', { familyCode: patient.user.profile.family_code, relation: 'Son' });
+    const outsider = await signUp('family');
+    const res = await family.agent.post('/api/monitor/fall').send({ patientId: patient.user.id, confidence: 0.9 });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    assert.equal(res.body.alerts[0].type, 'fall');
+    const alert = await db.one(`SELECT message FROM alerts WHERE patient_id = $1 AND type = 'fall'`, [patient.user.id]);
+    assert.match(alert.message, /room camera/);
+    const devices = await patient.agent.get('/api/devices');
+    assert.ok(devices.body.devices.some((d) => d.name === 'Room monitor' && d.kind === 'camera'));
+    assert.equal((await outsider.agent.post('/api/monitor/fall').send({ patientId: patient.user.id })).status, 403);
+  });
+
   test('a camera fall event is worded for the camera and alerts like a wearable fall', async () => {
     const patient = await signUp('patient');
     const device = await patient.agent.post('/api/devices').send({ name: 'Bedroom camera', kind: 'camera' });

@@ -36,7 +36,7 @@ Everything that can be built without your accounts, keys or devices is built and
 ## 4. What remains out of scope even with access
 
 - **Trained predictive models.** Stroke, cardiac, diabetes and adherence indicators are transparent screening scores. Training real models (for example with Azure Machine Learning) needs labelled patient-outcome data and clinical validation.
-- **Computer-vision fall detection.** CareCall accepts fall events from cameras, but the vision model itself has to come from a camera vendor or a separate Azure AI Vision project.
+- **Camera fall detection accuracy.** The Room monitor runs MoveNet in the browser. It needs a real trial (a person safely simulating falls on a mattress, plus everyday movements) to tune the thresholds in `client/src/lib/fallDetector.js`. The model downloads from TensorFlow Hub on first use; to self-host it, set `VITE_MOVENET_URL` to your copy of `model.json` and add that host to the CSP `connectSrc` in `server/src/app.js`.
 - **Clinical-grade voice analysis.** Voice check-ins track pace, pauses and pitch against each person's own baseline as a screening signal. Detecting specific conditions needs validated speech models.
 - **MongoDB and Azure Health Bot** are not used: PostgreSQL covers the data, and the health assistant is built in.
 

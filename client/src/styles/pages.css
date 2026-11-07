@@ -304,3 +304,48 @@
   line-height: 1.45;
   max-width: 60ch;
 }
+
+/* ── Room monitor ─────────────────────────────────────────────────── */
+.monitor-stage {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #0d1412;
+}
+.monitor-video,
+.monitor-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.monitor-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 24px;
+  color: #e6efe9;
+}
+.monitor-overlay.alarm {
+  background: rgba(179, 38, 30, 0.88);
+  color: #fff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .monitor-overlay.alarm {
+    animation: alarm-pulse 1s ease-in-out infinite;
+  }
+}
+@keyframes alarm-pulse {
+  50% {
+    background: rgba(149, 31, 25, 0.95);
+  }
+}

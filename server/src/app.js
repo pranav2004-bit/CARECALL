@@ -38,7 +38,8 @@ export function createApp() {
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
           imgSrc: ["'self'", 'data:', 'blob:', 'https://*.tile.openstreetmap.org', 'https://unpkg.com', 'https://*.razorpay.com'],
-          connectSrc: ["'self'", 'ws:', 'wss:', 'https://*.razorpay.com'],
+          // MoveNet pose model for the room monitor (TF Hub redirects to Kaggle / Google Storage).
+          connectSrc: ["'self'", 'ws:', 'wss:', 'https://*.razorpay.com', 'https://tfhub.dev', 'https://www.kaggle.com', 'https://storage.googleapis.com'],
           mediaSrc: ["'self'", 'blob:'],
           frameAncestors: ["'none'"],
         },
