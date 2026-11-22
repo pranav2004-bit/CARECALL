@@ -43,6 +43,7 @@ export default function Register() {
     specialization: '',
     qualification: '',
     experienceYears: '',
+    acceptTerms: false,
   });
   const [place, setPlace] = useState({ address: '', lat: null, lng: null, city: '' });
   const [state, setState] = useState({ pending: false, error: null });
@@ -59,6 +60,7 @@ export default function Register() {
       phone: form.phone,
       password: form.password,
       city: form.city || place.city,
+      acceptTerms: form.acceptTerms,
     };
     if (role !== 'family') {
       Object.assign(payload, { address: place.address || undefined, lat: place.lat ?? undefined, lng: place.lng ?? undefined });
@@ -217,10 +219,38 @@ export default function Register() {
 
         {role === 'professional' && <div className="callout brand small">Your profile is reviewed by the CareCall team before you start receiving visit requests.</div>}
 
+        <div className="field">
+          <label className="check" style={{ alignItems: 'flex-start' }}>
+            <input
+              type="checkbox"
+              checked={form.acceptTerms}
+              onChange={(e) => setForm((f) => ({ ...f, acceptTerms: e.target.checked }))}
+              aria-invalid={fe.acceptTerms ? 'true' : undefined}
+              aria-describedby={fe.acceptTerms ? 'accept-error' : undefined}
+            />
+            <span className="small">
+              I have read the{' '}
+              <Link to="/terms" target="_blank">
+                terms of use
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" target="_blank">
+                privacy notice
+              </Link>
+              , and I agree that CareCall may use my health information to arrange care and share it with the professionals and family members I choose.
+            </span>
+          </label>
+          {fe.acceptTerms && (
+            <div id="accept-error" className="error" role="alert">
+              {fe.acceptTerms}
+            </div>
+          )}
+        </div>
+
         <button className="btn primary lg block" disabled={state.pending}>
           {state.pending && <span className="spinner" />} Create account
         </button>
-        <p className="tiny muted">By creating an account you agree that CareCall may share your health information with the professionals and family members you choose.</p>
+        <p className="tiny muted">CareCall is in a pilot. It is not an emergency service: in an emergency call 112 or 108.</p>
       </form>
     </AuthLayout>
   );

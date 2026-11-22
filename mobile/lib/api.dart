@@ -29,8 +29,26 @@ class ApiClient {
   ApiClient({http.Client? client, this.baseUrl = apiBaseUrl}) : _http = client ?? http.Client();
 
   final http.Client _http;
-  final String baseUrl;
+
+  /// Server address. Starts as the build-time API_URL and can be changed on the sign-in
+  /// screen, so one APK works with whichever server the pilot runs on.
+  String baseUrl;
   String? token;
+
+  /// The web portal lives on the same server unless WEB_URL was set at build time.
+  String get webUrl => const bool.hasEnvironment('WEB_URL') ? webBaseUrl : baseUrl;
+
+  /// Cleans up what someone typed: adds https://, drops a trailing slash or /api.
+  static String? normaliseServer(String input) {
+    var v = input.trim();
+    if (v.isEmpty) return null;
+    if (!v.startsWith('http://') && !v.startsWith('https://')) v = 'https://$v';
+    v = v.replaceAll(RegExp(r'/+$'), '');
+    if (v.endsWith('/api')) v = v.substring(0, v.length - 4);
+    final uri = Uri.tryParse(v);
+    if (uri == null || uri.host.isEmpty) return null;
+    return v;
+  }
 
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',

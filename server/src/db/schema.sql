@@ -473,3 +473,59 @@ ALTER TABLE documents ADD COLUMN IF NOT EXISTS content bytea;
 -- ── Offline payments (cash / UPI collected in person) ───────────────────────
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS method text;
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS note text;
+
+-- ── Pilot essentials ────────────────────────────────────────────────────────
+-- Consent to the terms, privacy notice and health-data processing (DPDP Act 2023).
+CREATE TABLE IF NOT EXISTS consents (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind        text NOT NULL CHECK (kind IN ('terms','privacy','health_data')),
+  version     text NOT NULL,
+  accepted_at timestamptz NOT NULL DEFAULT now(),
+  ip          text,
+  withdrawn_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS consents_user_idx ON consents(user_id);
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+
+-- Deleted accounts: no personal data, only that a deletion happened and how.
+CREATE TABLE IF NOT EXISTS account_deletions (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  role        text NOT NULL,
+  method      text NOT NULL CHECK (method IN ('deleted','anonymised')),
+  deleted_at  timestamptz NOT NULL DEFAULT now()
+);
+
+-- Feedback after a visit: star rating, comment and "would you recommend" (0–10).
+CREATE TABLE IF NOT EXISTS visit_feedback (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  booking_id  uuid NOT NULL UNIQUE REFERENCES bookings(id) ON DELETE CASCADE,
+  patient_id  uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  professional_id uuid REFERENCES users(id) ON DELETE SET NULL,
+  author_id   uuid REFERENCES users(id) ON DELETE SET NULL,
+  rating      int NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  recommend   int CHECK (recommend BETWEEN 0 AND 10),
+  comment     text,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS feedback_pro_idx ON visit_feedback(professional_id);
+
+-- Registration certificate, ID and qualification uploads that the desk checks.
+CREATE TABLE IF NOT EXISTS professional_documents (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  professional_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind            text NOT NULL CHECK (kind IN ('registration','id_proof','qualification','other')),
+  number          text,
+  file_name       text NOT NULL,
+  stored_name     text NOT NULL,
+  mime_type       text NOT NULL,
+  size_bytes      int NOT NULL,
+  content         bytea,
+  status          text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+  review_note     text,
+  reviewed_by     uuid REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at     timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS pro_docs_idx ON professional_documents(professional_id);

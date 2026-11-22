@@ -35,13 +35,13 @@ describe('authentication', () => {
     const res = await api().post('/api/auth/register').send({ role: 'patient', name: 'A', email: 'nope', phone: '1', password: 'short', city: 'X' });
     assert.equal(res.status, 400);
     const fields = res.body.details.map((d) => d.field);
-    for (const f of ['name', 'email', 'phone', 'password', 'city', 'address']) assert.ok(fields.includes(f), `missing ${f}`);
+    for (const f of ['name', 'email', 'phone', 'password', 'city', 'address', 'acceptTerms']) assert.ok(fields.includes(f), `missing ${f}`);
   });
 
   test('duplicate email is rejected with 409', async () => {
     const first = await signUp('family');
     const res = await api().post('/api/auth/register').send({
-      role: 'family', name: 'Copy Cat', email: first.user.email, phone: '9845000000', password: 'Passw0rd!', city: 'Pune',
+      role: 'family', name: 'Copy Cat', email: first.user.email, phone: '9845000000', password: 'Passw0rd!', city: 'Pune', acceptTerms: true,
     });
     assert.equal(res.status, 409);
   });

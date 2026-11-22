@@ -7,6 +7,7 @@ import { db } from '../db/index.js';
 import { requireAuth, SESSION_COOKIE, sessionCookieOptions, signToken, tokenFromRequest, userFromToken } from '../middleware/auth.js';
 import { badRequest, conflict, unauthorized } from '../middleware/errors.js';
 import { validate } from '../middleware/validate.js';
+import { LEGAL_VERSION } from '../services/legal.js';
 import { randomCode } from '../services/util.js';
 
 const router = Router();
@@ -46,9 +47,12 @@ const RegisterSchema = z
     specialization: z.string().trim().max(80).optional(),
     qualification: z.string().trim().max(120).optional(),
     experienceYears: z.number().int().min(0).max(60).optional(),
+    // Terms, privacy notice and consent to process health data — required to register.
+    acceptTerms: z.boolean().optional(),
   })
   .superRefine((v, ctx) => {
     if (v.role === 'patient' && !v.address) ctx.addIssue({ code: 'custom', path: ['address'], message: 'Home address is needed for visits' });
+    if (v.acceptTerms !== true) ctx.addIssue({ code: 'custom', path: ['acceptTerms'], message: 'Please read and accept the terms and privacy notice' });
     if (v.role === 'professional' && !v.kind) ctx.addIssue({ code: 'custom', path: ['kind'], message: 'Choose your profession' });
   });
 
@@ -116,6 +120,9 @@ router.post('/register', authLimiter, validate(RegisterSchema), async (req, res)
          VALUES ($1,$2,$3,$4,$5)`,
         [u.id, b.kind, b.specialization ?? null, b.qualification ?? null, b.experienceYears ?? 0],
       );
+    }
+    for (const kind of ['terms', 'privacy', 'health_data']) {
+      await tx.query(`INSERT INTO consents (user_id, kind, version, ip) VALUES ($1,$2,$3,$4)`, [u.id, kind, LEGAL_VERSION, req.ip ?? null]);
     }
     if (familyTarget) {
       await tx.query(`INSERT INTO family_links (family_id, patient_id, relation) VALUES ($1,$2,$3)`, [

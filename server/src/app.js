@@ -7,6 +7,7 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { db } from './db/index.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
+import accountRoutes from './routes/account.js';
 import adminRoutes from './routes/admin.js';
 import alertRoutes from './routes/alerts.js';
 import authRoutes from './routes/auth.js';
@@ -60,6 +61,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/account', accountRoutes);
   app.use('/api/catalog', catalogRoutes);
   app.use('/api/triage', triageRoutes);
   app.use('/api/bookings', bookingRoutes);

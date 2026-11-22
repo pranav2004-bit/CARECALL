@@ -9,6 +9,7 @@ import { fmtDateTime, fmtTime, inr, PRO_KIND, timeAgo } from '../../lib/format.j
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import MapView, { PIN } from '../../components/MapView.jsx';
 import PayButton from '../../components/PayButton.jsx';
+import VisitFeedback from '../../components/VisitFeedback.jsx';
 import { Async, Avatar, Badge, Dialog, Field, FormError, StatusBadge } from '../../components/ui.jsx';
 
 const STEPS = [
@@ -305,6 +306,8 @@ export default function BookingDetail() {
                   </div>
                 </section>
               )}
+
+              {b.status === 'completed' && <VisitFeedback booking={b} readOnly={user.role === 'admin'} onSaved={state.reload} />}
 
               {b.followUp && (
                 <Link to={`/bookings/${b.followUp.id}`} className="callout brand" style={{ textDecoration: 'none', color: 'inherit' }}>

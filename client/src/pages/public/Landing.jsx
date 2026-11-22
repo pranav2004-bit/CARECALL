@@ -541,6 +541,8 @@ export default function Landing() {
               <a href="#services">Services</a>
               <a href="#plans">Care plans</a>
               <a href="#partners">Partners</a>
+              <Link to="/privacy">Privacy</Link>
+              <Link to="/terms">Terms</Link>
               <Link to="/login">Sign in</Link>
             </div>
           </div>

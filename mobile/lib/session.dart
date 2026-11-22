@@ -12,6 +12,7 @@ class Session extends ChangeNotifier {
   bool ready = false;
 
   static const _tokenKey = 'carecall.token';
+  static const _serverKey = 'carecall.server';
 
   String get role => user?['role'] as String? ?? '';
   String get name => user?['name'] as String? ?? '';
@@ -22,6 +23,8 @@ class Session extends ChangeNotifier {
 
   Future<void> restore() async {
     final prefs = await SharedPreferences.getInstance();
+    final server = prefs.getString(_serverKey);
+    if (server != null && server.isNotEmpty) api.baseUrl = server;
     api.token = prefs.getString(_tokenKey);
     if (api.token != null) {
       try {
@@ -41,6 +44,23 @@ class Session extends ChangeNotifier {
     user = res['user'] as Map<String, dynamic>;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, api.token!);
+    notifyListeners();
+  }
+
+  /// Checks the server answers before saving it, so a typo does not lock people out.
+  Future<void> setServer(String input) async {
+    final url = ApiClient.normaliseServer(input);
+    if (url == null) throw ApiException(400, 'Enter a web address such as carecall.onrender.com');
+    final previous = api.baseUrl;
+    api.baseUrl = url;
+    try {
+      await api.get('/health');
+    } on ApiException {
+      api.baseUrl = previous;
+      throw ApiException(0, 'No CareCall server answered at $url. Check the address and your internet connection.');
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_serverKey, url);
     notifyListeners();
   }
 

@@ -1,0 +1,24 @@
+# Keeps a free Render server awake during the pilot so medicine reminders and alert checks
+# keep running. Set the repository variable PILOT_URL (Settings → Secrets and variables →
+# Actions → Variables), e.g. https://carecall.onrender.com. Without it the job does nothing.
+# GitHub may delay scheduled runs by a few minutes; reminders catch up when the server wakes.
+name: Keep pilot awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the health check
+        env:
+          PILOT_URL: ${{ vars.PILOT_URL }}
+        run: |
+          if [ -z "$PILOT_URL" ]; then echo "PILOT_URL not set; nothing to do."; exit 0; fi
+          curl --silent --show-error --fail --max-time 90 --retry 2 "$PILOT_URL/api/health"

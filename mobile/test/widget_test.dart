@@ -47,6 +47,13 @@ MockClient fakeApi() => MockClient((req) async {
     });
 
 void main() {
+  test('server addresses typed by people are cleaned up', () {
+    expect(ApiClient.normaliseServer('carecall.onrender.com'), 'https://carecall.onrender.com');
+    expect(ApiClient.normaliseServer(' https://carecall.onrender.com/api/ '), 'https://carecall.onrender.com');
+    expect(ApiClient.normaliseServer('http://192.168.1.5:4000/'), 'http://192.168.1.5:4000');
+    expect(ApiClient.normaliseServer(''), isNull);
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('Indian rupee formatting groups lakhs', () {

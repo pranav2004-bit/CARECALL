@@ -115,7 +115,7 @@ flutter run --dart-define=API_URL=http://10.0.2.2:4000
 npm test
 ```
 
-That command runs **79 API tests** against an in-memory PostgreSQL: auth and access control, nearest-professional matching, the full visit lifecycle, triage, wearable and camera ingestion, alerts and SOS dispatch, medicine and appointment reminders, missed doses, orders and partner routing, partner portals and commissions, Razorpay checkout, signature checks and webhook (Razorpay's API stubbed), cash/UPI payment recording, browser push (encryption and VAPID signing checked, network stubbed), email alerts, files stored in the database, Home ICU, voice check-ins, plans, dashboards, and real-time sockets including video-call signalling.
+That command runs **90 API tests** against an in-memory PostgreSQL: auth and access control, nearest-professional matching, the full visit lifecycle, triage, wearable and camera ingestion, alerts and SOS dispatch, medicine and appointment reminders, missed doses, orders and partner routing, partner portals and commissions, Razorpay checkout, signature checks and webhook (Razorpay's API stubbed), cash/UPI payment recording, browser push (encryption and VAPID signing checked, network stubbed), email alerts, files stored in the database, consent, data export and account deletion, visit feedback, the pilot results report and CSVs, professional document checks, late medicine reminders after downtime, Home ICU, voice check-ins, plans, dashboards, and real-time sockets including video-call signalling.
 
 ```bash
 cd mobile && flutter analyze && flutter test

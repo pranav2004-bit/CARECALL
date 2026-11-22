@@ -10,6 +10,7 @@ import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import { BarChart } from '../../components/charts.jsx';
 import { DoseList } from '../../components/care.jsx';
 import { Async, Dialog, Empty, Field, FormError, PageHead } from '../../components/ui.jsx';
+import { useT } from '../../lib/i18n.js';
 
 const CHANNELS = [
   ['app', 'App notification', Smartphone],
@@ -157,6 +158,7 @@ function ReminderChannels() {
 
 export default function Medicines() {
   useDocumentTitle('Medicines');
+  const t = useT();
   const { q, isSelf, patient } = usePatient();
   const toast = useToast();
   const meds = useApi(q('/medications'));
@@ -182,10 +184,10 @@ export default function Medicines() {
     <div className="stack" style={{ '--gap': '24px' }}>
       <PageHead
         eyebrow="Medicines"
-        title={isSelf ? 'Your medicines' : `${patient?.name?.split(' ')[0]}’s medicines`}
+        title={isSelf ? t('Your medicines') : `${patient?.name?.split(' ')[0]}’s medicines`}
         actions={
           <button type="button" className="btn primary" onClick={() => setEditing('new')}>
-            <Plus size={18} /> Add medicine
+            <Plus size={18} /> {t('Add medicine')}
           </button>
         }
       />
@@ -193,7 +195,7 @@ export default function Medicines() {
       <div className="grid cols-2" style={{ alignItems: 'start' }}>
         <section className="card">
           <div className="card-head">
-            <h2>Today</h2>
+            <h2>{t('Today')}</h2>
           </div>
           <Async state={meds} rows={2}>
             {({ today }) => (
@@ -211,7 +213,7 @@ export default function Medicines() {
 
         <section className="card">
           <div className="card-head">
-            <h2>Last 30 days</h2>
+            <h2>{t('Last 30 days')}</h2>
             {adherence.data?.rate !== null && adherence.data && <span className="badge brand">{adherence.data.rate}% taken</span>}
           </div>
           {adherence.data?.days.length ? (
@@ -232,7 +234,7 @@ export default function Medicines() {
 
       <section className="card">
         <div className="card-head">
-          <h2>Schedule</h2>
+          <h2>{t('Schedule')}</h2>
         </div>
         <Async state={meds} rows={2}>
           {({ medications }) =>

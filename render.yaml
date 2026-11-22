@@ -28,6 +28,9 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      # Contact address shown in the privacy notice and terms (used when the portal is built).
+      - key: VITE_SUPPORT_EMAIL
+        sync: false
       # Free hosts wipe the disk on restart, so uploads are kept in the database.
       - key: FILE_STORAGE
         value: database

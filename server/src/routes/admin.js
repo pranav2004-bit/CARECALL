@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { azureOpenAIConfigured, config, razorpayConfigured, smtpConfigured, twilioConfigured } from '../config.js';
 import { db } from '../db/index.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
-import { notFound } from '../middleware/errors.js';
+import { badRequest, notFound } from '../middleware/errors.js';
 import { validate } from '../middleware/validate.js';
 import { notify } from '../services/notify.js';
+import { pilotReport, summaryRows, toCsv, visitRows } from '../services/pilotReport.js';
+import { sendStoredFile } from '../services/storage.js';
 import { PROFESSIONAL_SHARE } from './professional.js';
 
 const router = Router();
@@ -190,8 +192,13 @@ router.get('/professionals', async (req, res) => {
               (SELECT count(*)::int FROM bookings b WHERE b.professional_id = u.id AND b.status = 'completed') AS completed_visits,
               (SELECT count(*)::int FROM bookings b WHERE b.professional_id = u.id AND b.status IN ('assigned','en_route','in_progress')) AS active_visits,
               (SELECT coalesce(round(100.0 * count(*) FILTER (WHERE a.check_in_at <= b.scheduled_at + interval '15 minutes') / NULLIF(count(*), 0)), NULL)::int
-                 FROM attendance a JOIN bookings b ON b.id = a.booking_id WHERE a.professional_id = u.id) AS on_time_pct
-       FROM users u JOIN professional_profiles pp ON pp.user_id = u.id ORDER BY pp.verified, pp.kind, u.name`,
+                 FROM attendance a JOIN bookings b ON b.id = a.booking_id WHERE a.professional_id = u.id) AS on_time_pct,
+              (SELECT round(avg(rating)::numeric, 1)::float FROM visit_feedback f WHERE f.professional_id = u.id) AS avg_rating,
+              (SELECT count(*)::int FROM visit_feedback f WHERE f.professional_id = u.id) AS ratings,
+              (SELECT count(*)::int FROM professional_documents d WHERE d.professional_id = u.id) AS documents,
+              (SELECT count(*)::int FROM professional_documents d WHERE d.professional_id = u.id AND d.status = 'pending') AS documents_pending,
+              (SELECT count(*)::int FROM professional_documents d WHERE d.professional_id = u.id AND d.status = 'approved') AS documents_approved
+       FROM users u JOIN professional_profiles pp ON pp.user_id = u.id WHERE u.deleted_at IS NULL ORDER BY pp.verified, pp.kind, u.name`,
     ),
   });
 });
@@ -211,6 +218,71 @@ router.patch(
     res.json({ professional: pro });
   },
 );
+
+// ── Professional documents (registration certificate, ID, qualification) ──
+router.get('/professionals/:id/documents', async (req, res) => {
+  res.json({
+    documents: await db.many(
+      `SELECT d.id, d.kind, d.number, d.file_name, d.mime_type, d.size_bytes, d.status, d.review_note, d.reviewed_at, d.created_at, r.name AS reviewed_by_name
+       FROM professional_documents d LEFT JOIN users r ON r.id = d.reviewed_by WHERE d.professional_id = $1 ORDER BY d.created_at DESC`,
+      [req.params.id],
+    ),
+  });
+});
+
+router.get('/pro-documents/:id/file', async (req, res) => {
+  const doc = await db.one('SELECT * FROM professional_documents WHERE id = $1', [req.params.id]);
+  if (!doc) throw notFound('Document not found');
+  sendStoredFile(res, doc);
+});
+
+const DOC_LABEL = { registration: 'registration certificate', id_proof: 'ID proof', qualification: 'qualification certificate', other: 'document' };
+
+router.post(
+  '/pro-documents/:id/review',
+  validate(z.object({ status: z.enum(['approved', 'rejected']), note: z.string().trim().max(300).optional() })),
+  async (req, res) => {
+    const doc = await db.one(
+      `UPDATE professional_documents SET status = $1, review_note = $2, reviewed_by = $3, reviewed_at = now() WHERE id = $4 RETURNING *`,
+      [req.body.status, req.body.note || null, req.user.id, req.params.id],
+    );
+    if (!doc) throw notFound('Document not found');
+    const approved = req.body.status === 'approved';
+    await notify([doc.professional_id], {
+      kind: 'account',
+      title: approved ? `Your ${DOC_LABEL[doc.kind]} was approved` : `Your ${DOC_LABEL[doc.kind]} needs another look`,
+      body: approved ? 'Thank you.' : req.body.note || 'Please upload a clearer copy from your profile.',
+      link: '/profile',
+    });
+    res.json({ document: { id: doc.id, status: doc.status, review_note: doc.review_note } });
+  },
+);
+
+// ── Pilot results ──
+const ReportQuery = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() });
+function reportRange(q) {
+  // Dates are India days: "to" includes the whole day.
+  const to = q.to ? new Date(Date.parse(`${q.to}T00:00:00+05:30`) + 86_400_000) : new Date();
+  const from = q.from ? new Date(`${q.from}T00:00:00+05:30`) : new Date(to.getTime() - 30 * 86_400_000);
+  if (from >= to) throw badRequest('The start date must be before the end date');
+  return { from: from.toISOString(), to: to.toISOString() };
+}
+
+router.get('/pilot-report', validate(ReportQuery, 'query'), async (req, res) => {
+  res.json({ report: await pilotReport(reportRange(req.validQuery)) });
+});
+
+router.get('/pilot-report/:file', validate(ReportQuery, 'query'), async (req, res) => {
+  const range = reportRange(req.validQuery);
+  let rows;
+  if (req.params.file === 'summary.csv') rows = [['metric', 'value'], ...summaryRows(await pilotReport(range))];
+  else if (req.params.file === 'visits.csv') rows = await visitRows(range);
+  else throw notFound('Unknown report');
+  const name = `carecall-pilot-${req.params.file.replace('.csv', '')}-${range.from.slice(0, 10)}-to-${range.to.slice(0, 10)}.csv`;
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+  res.send(toCsv(rows));
+});
 
 router.get('/patients', async (req, res) => {
   const rows = await db.many(

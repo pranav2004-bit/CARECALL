@@ -7,6 +7,8 @@ import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import { DoseList, NextVisit, VitalTiles } from '../../components/care.jsx';
 import { Async, Badge, LoadingBlock, StatusBadge } from '../../components/ui.jsx';
 import { IcuBanner } from '../../components/icu.jsx';
+import { useT } from '../../lib/i18n.js';
+import LanguagePicker from '../../components/LanguagePicker.jsx';
 
 const ACTIONS = [
   { to: '/assistant', icon: Sparkles, title: 'I’m not feeling well', text: 'Describe symptoms to the health assistant', tone: 'accent' },
@@ -18,6 +20,7 @@ const ACTIONS = [
 export default function Home() {
   useDocumentTitle('Home');
   const { user } = useAuth();
+  const t = useT();
   const overview = useApi('/family/overview');
   const meds = useApi('/medications');
   const upcoming = useApi('/bookings?status=active&limit=3');
@@ -35,7 +38,10 @@ export default function Home() {
         <div className="eyebrow small strong" style={{ color: 'var(--accent)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
           {fmtDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}
         </div>
-        <h1>Hello, {user.name.split(' ')[0]}</h1>
+        <h1>{t('Hello, {name}', { name: user.name.split(' ')[0] })}</h1>
+        <div style={{ marginTop: 10 }}>
+          <LanguagePicker compact />
+        </div>
       </div>
 
       <IcuBanner path="/icu" />
@@ -57,8 +63,8 @@ export default function Home() {
               <a.icon size={22} />
             </div>
             <div>
-              <div className="strong">{a.title}</div>
-              <div className="small muted">{a.text}</div>
+              <div className="strong">{t(a.title)}</div>
+              <div className="small muted">{t(a.text)}</div>
             </div>
           </Link>
         ))}
@@ -67,9 +73,9 @@ export default function Home() {
       <div className="grid cols-2" style={{ alignItems: 'start' }}>
         <section className="card">
           <div className="card-head">
-            <h2>Upcoming visits</h2>
+            <h2>{t('Upcoming visits')}</h2>
             <Link to="/bookings" className="small strong">
-              All visits <ChevronRight size={14} style={{ verticalAlign: 'middle' }} />
+              {t('All visits')} <ChevronRight size={14} style={{ verticalAlign: 'middle' }} />
             </Link>
           </div>
           <Async state={upcoming} rows={2}>
@@ -91,10 +97,10 @@ export default function Home() {
           <div className="card-head">
             <h2>
               <Pill size={18} style={{ verticalAlign: '-3px', marginRight: 6 }} />
-              Today’s medicines
+              {t('Today’s medicines')}
             </h2>
             <Link to="/medicines" className="small strong">
-              Manage
+              {t('Manage')}
             </Link>
           </div>
           <Async state={meds} rows={2}>
@@ -110,9 +116,9 @@ export default function Home() {
 
       <section>
         <div className="row between" style={{ marginBottom: 12 }}>
-          <h2>Your latest readings</h2>
+          <h2>{t('Your latest readings')}</h2>
           <Link to="/health" className="small strong">
-            Trends &amp; risk
+            {t('Trends & risk')}
           </Link>
         </div>
         {overview.data ? <VitalTiles latest={overview.data.latestVitals} /> : <LoadingBlock rows={1} />}
@@ -121,20 +127,20 @@ export default function Home() {
       {overview.data && (
         <section className="card row wrap between">
           <div>
-            <div className="small muted strong">Care plan</div>
+            <div className="small muted strong">{t('Care plan')}</div>
             <div className="strong" style={{ fontSize: '1.15rem' }}>
-              {overview.data.plan?.name ?? 'Pay per visit'}
+              {overview.data.plan?.name ?? t('Pay per visit')}
             </div>
             {overview.data.adherence.week !== null && (
               <div className="small muted">
-                Medicines taken this week: <strong>{overview.data.adherence.week}%</strong>
+                {t('Medicines taken this week')}: <strong>{overview.data.adherence.week}%</strong>
               </div>
             )}
           </div>
           <div className="row wrap">
-            {overview.data.patient.care_manager_name && <Badge tone="brand">Care manager: {overview.data.patient.care_manager_name}</Badge>}
+            {overview.data.patient.care_manager_name && <Badge tone="brand">{t('Care manager')}: {overview.data.patient.care_manager_name}</Badge>}
             <Link to="/plans" className="btn soft">
-              {overview.data.plan ? 'View plan' : 'Explore care plans'}
+              {overview.data.plan ? t('View plan') : t('Explore care plans')}
             </Link>
           </div>
         </section>

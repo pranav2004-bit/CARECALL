@@ -30,7 +30,7 @@ class MoreScreen extends StatelessWidget {
             leading: const Icon(Icons.open_in_browser),
             title: const Text('Open the web portal'),
             subtitle: const Text('Profile, family circle, devices and monthly report'),
-            onTap: () => launchUrl(Uri.parse(webBaseUrl), mode: LaunchMode.externalApplication),
+            onTap: () => launchUrl(Uri.parse(api.webUrl), mode: LaunchMode.externalApplication),
           ),
         ]),
       ),

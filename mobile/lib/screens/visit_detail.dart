@@ -52,7 +52,7 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
   }
 
   Future<void> _openWeb(String path) async {
-    final ok = await launchUrl(Uri.parse('$webBaseUrl$path'), mode: LaunchMode.externalApplication);
+    final ok = await launchUrl(Uri.parse('${widget.api.webUrl}$path'), mode: LaunchMode.externalApplication);
     if (!ok && mounted) showMessage(context, 'Could not open the browser', error: true);
   }
 

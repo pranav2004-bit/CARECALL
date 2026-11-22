@@ -16,6 +16,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  late final _server = TextEditingController(text: widget.session.api.baseUrl);
+  bool _showServer = false;
   bool _busy = false;
   bool _obscure = true;
   String? _error;
@@ -24,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _email.dispose();
     _password.dispose();
+    _server.dispose();
     super.dispose();
   }
 
@@ -33,6 +36,9 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
+      if (_showServer && ApiClient.normaliseServer(_server.text) != widget.session.api.baseUrl) {
+        await widget.session.setServer(_server.text);
+      }
       await widget.session.signIn(_email.text, _password.text);
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -95,6 +101,23 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _busy ? null : _submit,
                       child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : const Text('Sign in'),
                     ),
+                    const SizedBox(height: 12),
+                    if (_showServer)
+                      TextField(
+                        controller: _server,
+                        keyboardType: TextInputType.url,
+                        autocorrect: false,
+                        decoration: const InputDecoration(labelText: 'Server address', helperText: 'Given to you by the CareCall team, e.g. carecall.onrender.com'),
+                      )
+                    else
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () => setState(() => _showServer = true),
+                          icon: const Icon(Icons.dns_outlined, size: 18),
+                          label: Text('Server: ${Uri.tryParse(widget.session.api.baseUrl)?.host ?? widget.session.api.baseUrl}'),
+                        ),
+                      ),
                     const SizedBox(height: 24),
                     const Text(
                       'New here? Create your account on the CareCall website — family members and the operations team also use the web portal.',

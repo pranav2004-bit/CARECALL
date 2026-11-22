@@ -46,6 +46,7 @@ export async function signUp(role, overrides = {}) {
     phone: `98450${String(10000 + counter).slice(-5)}`,
     password: 'Passw0rd!',
     city: 'Bengaluru',
+    acceptTerms: true,
     ...(role === 'patient' ? { address: '12, MG Road, Bengaluru', lat: 12.9716, lng: 77.5946, dateOfBirth: '1950-05-01' } : {}),
     ...overrides,
   };

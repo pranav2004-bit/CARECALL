@@ -33,7 +33,7 @@ export async function userFromToken(token) {
   try {
     const payload = jwt.verify(token, config.jwtSecret);
     return await db.one(
-      'SELECT id, role, name, email, phone, city, address, lat, lng FROM users WHERE id = $1',
+      'SELECT id, role, name, email, phone, city, address, lat, lng FROM users WHERE id = $1 AND deleted_at IS NULL',
       [payload.sub],
     );
   } catch {

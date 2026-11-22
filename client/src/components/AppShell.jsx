@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Bell,
   CalendarCheck,
+  ClipboardCheck,
   ClipboardList,
   CreditCard,
   FileHeart,
@@ -37,6 +38,7 @@ import { api } from '../lib/api.js';
 import { PRO_KIND, timeAgo } from '../lib/format.js';
 import { Avatar, Logo, Spinner } from './ui.jsx';
 import SosDialog from './SosDialog.jsx';
+import { useT } from '../lib/i18n.js';
 
 const NAV = {
   patient: [
@@ -74,6 +76,7 @@ const NAV = {
     { to: '/admin/alerts', label: 'Emergencies', icon: Siren, mobile: true },
     { to: '/admin/bookings', label: 'Bookings', icon: CalendarCheck, mobile: true },
     { to: '/admin/insights', label: 'AI insights', short: 'Insights', icon: BarChart3 },
+    { to: '/admin/pilot', label: 'Pilot results', short: 'Pilot', icon: ClipboardCheck },
     { to: '/admin/people', label: 'People', icon: Stethoscope },
     { to: '/admin/icu', label: 'Home ICU', icon: BedDouble },
     { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
@@ -211,6 +214,7 @@ export default function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [sosOpen, setSosOpen] = useState(false);
+  const t = useT();
   const [moreOpen, setMoreOpen] = useState(false);
   const items = user.role === 'partner' ? partnerNav(user.profile?.org_kind) : NAV[user.role] ?? [];
   const mobileItems = items.filter((i) => i.mobile).slice(0, 4);
@@ -235,9 +239,9 @@ export default function AppShell() {
         <Logo />
         <nav className="nav">
           {items.map((i) => (
-            <NavLink key={i.to} to={i.to} end={i.end} title={i.label}>
+            <NavLink key={i.to} to={i.to} end={i.end} title={t(i.label)}>
               <i.icon size={21} aria-hidden="true" />
-              <span>{i.label}</span>
+              <span>{t(i.label)}</span>
             </NavLink>
           ))}
         </nav>
@@ -262,7 +266,7 @@ export default function AppShell() {
           <div className="context">{user.role === 'family' ? <PatientSwitcher /> : <span className="muted small">{greeting()}, {user.name.split(' ')[user.name.startsWith('Dr.') ? 1 : 0]}</span>}</div>
           <div className="topbar-spacer" />
           {canSos && (
-            <button type="button" className="sos-chip" onClick={() => setSosOpen(true)} aria-label="SOS — get emergency help">
+            <button type="button" className="sos-chip" onClick={() => setSosOpen(true)} aria-label={t('SOS — get emergency help')}>
               <Siren size={20} />
               <span className="label">SOS</span>
             </button>
@@ -278,7 +282,7 @@ export default function AppShell() {
         {mobileItems.map((i) => (
           <NavLink key={i.to} to={i.to} end={i.end}>
             <i.icon size={23} aria-hidden="true" />
-            {i.short ?? i.label}
+            {t(i.short ?? i.label)}
           </NavLink>
         ))}
         <button type="button" onClick={() => setMoreOpen(true)} aria-haspopup="dialog">
@@ -301,7 +305,7 @@ export default function AppShell() {
               {moreItems.map((i) => (
                 <NavLink key={i.to} to={i.to} end={i.end}>
                   <i.icon size={21} aria-hidden="true" />
-                  <span>{i.label}</span>
+                  <span>{t(i.label)}</span>
                 </NavLink>
               ))}
               <a

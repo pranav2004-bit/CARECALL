@@ -17,7 +17,7 @@ export default function Earnings() {
             <Kpi label="Today" value={inr(e.payout.today)} />
             <Kpi label="Last 7 days" value={inr(e.payout.week)} />
             <Kpi label="This month" value={inr(e.payout.month)} foot={`${e.planVisits} plan visits all-time`} />
-            <Kpi label="All time" value={inr(e.payout.lifetime)} foot={`${e.visits} visits · ${e.onTimePct}% on time`} />
+            <Kpi label="All time" value={inr(e.payout.lifetime)} foot={`${e.visits} visits · ${e.onTimePct}% on time${e.rating?.count ? ` · ${e.rating.average}★ from ${e.rating.count} ratings` : ""}`} />
           </div>
           {e.uncollectedCash > 0 && (
             <div className="callout warn">

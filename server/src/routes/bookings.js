@@ -6,7 +6,7 @@ import { badRequest, forbidden, notFound } from '../middleware/errors.js';
 import { validate } from '../middleware/validate.js';
 import { canAccessPatient, patientWatchers, resolvePatientId } from '../services/access.js';
 import { ACTIVE_STATUSES, BOOKING_LIST_SQL, bookingDetail, createBooking, reassignBooking } from '../services/bookings.js';
-import { notify } from '../services/notify.js';
+import { adminIds, notify } from '../services/notify.js';
 import { OFFLINE_METHODS, OfflinePaymentSchema, recordOfflinePayment } from '../services/payments.js';
 import { emitToBooking, emitToUser } from '../services/realtime.js';
 import { haversineKm } from '../services/util.js';
@@ -93,7 +93,37 @@ async function broadcast(booking, title, body, { includePatient = true } = {}) {
 }
 
 router.get('/:id', async (req, res) => {
-  res.json({ booking: await loadForUser(req) });
+  const booking = await loadForUser(req);
+  const feedback = await db.one('SELECT rating, recommend, comment, created_at FROM visit_feedback WHERE booking_id = $1', [booking.id]);
+  res.json({ booking: { ...booking, feedback: feedback ?? null } });
+});
+
+const FeedbackSchema = z.object({
+  rating: z.number().int().min(1, 'Choose 1 to 5 stars').max(5),
+  recommend: z.number().int().min(0).max(10).optional(),
+  comment: z.string().trim().max(1000).optional(),
+});
+
+/** Patient or family rates a completed visit (once). Low ratings alert the operations desk. */
+router.post('/:id/feedback', requireRole('patient', 'family'), validate(FeedbackSchema), async (req, res) => {
+  const booking = await loadForUser(req);
+  if (booking.status !== 'completed') throw badRequest('You can rate the visit once it is completed');
+  if (await db.one('SELECT 1 FROM visit_feedback WHERE booking_id = $1', [booking.id])) throw badRequest('This visit has already been rated');
+  const b = req.body;
+  const row = await db.one(
+    `INSERT INTO visit_feedback (booking_id, patient_id, professional_id, author_id, rating, recommend, comment)
+     VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING rating, recommend, comment, created_at`,
+    [booking.id, booking.patient_id, booking.professional_id, req.user.id, b.rating, b.recommend ?? null, b.comment || null],
+  );
+  if (b.rating <= 2) {
+    await notify(await adminIds(), {
+      kind: 'feedback',
+      title: `Low rating for ${booking.reference} (${b.rating}★)`,
+      body: b.comment ? b.comment.slice(0, 160) : `${booking.service_name} with ${booking.professional_name ?? 'the professional'}. Please follow up.`,
+      link: `/bookings/${booking.id}`,
+    });
+  }
+  res.status(201).json({ feedback: row });
 });
 
 router.post('/:id/cancel', validate(z.object({ reason: z.string().trim().max(240).optional() })), async (req, res) => {
@@ -253,6 +283,13 @@ router.post('/:id/complete', requireRole('professional'), validate(CompleteSchem
     `Visit completed — ${booking.service_name}`,
     `${booking.professional_name}: ${b.diagnosis.slice(0, 120)}${followUp ? ` · Follow-up booked for ${followUpAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}`,
   );
+  const watchers = await patientWatchers(booking.patient_id);
+  await notify([booking.patient_id, ...watchers.map((w) => w.id)], {
+    kind: 'feedback',
+    title: 'How was the visit?',
+    body: `Rate ${booking.professional_name}'s visit in a few seconds. It helps us improve care.`,
+    link: `/bookings/${booking.id}#feedback`,
+  });
   res.json({ booking: await bookingDetail(booking.id), followUp });
 });
 

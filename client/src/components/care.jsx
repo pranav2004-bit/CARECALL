@@ -4,6 +4,7 @@ import { CalendarClock, Check, Droplet, HeartPulse, MapPin, Moon, SkipForward, V
 import { api } from '../lib/api.js';
 import { fmtDay, fmtTime, inr, RISK_TONE, timeAgo } from '../lib/format.js';
 import { Avatar, Badge, Meter, StatusBadge } from './ui.jsx';
+import { t, useLang } from '../lib/i18n.js';
 
 const VITAL_DEFS = [
   { key: 'blood_pressure', label: 'Blood pressure', unit: 'mmHg', icon: HeartPulse, value: (v) => `${v.systolic}/${v.diastolic}`, bad: (v) => v.systolic >= 140 || v.diastolic >= 90 || v.systolic < 90 },
@@ -44,7 +45,8 @@ export function VitalTiles({ latest }) {
 /** Today's doses with Taken / Skip buttons. */
 export function DoseList({ doses, onChange, readOnly = false }) {
   const [busy, setBusy] = useState(null);
-  if (!doses.length) return <p className="muted">No medicines scheduled today.</p>;
+  useLang();
+  if (!doses.length) return <p className="muted">{t('No medicines scheduled today.')}</p>;
   const mark = async (dose, status) => {
     setBusy(dose.id);
     try {
@@ -70,18 +72,18 @@ export function DoseList({ doses, onChange, readOnly = false }) {
                 {d.instructions ? ` · ${d.instructions}` : ''}
               </div>
             </div>
-            {d.status === 'taken' && <Badge tone="ok" dot>Taken {d.responded_at ? fmtTime(d.responded_at) : ''}</Badge>}
-            {d.status === 'missed' && <Badge tone="danger" dot>Missed</Badge>}
-            {d.status === 'skipped' && <Badge dot>Skipped</Badge>}
+            {d.status === 'taken' && <Badge tone="ok" dot>{t('Taken')} {d.responded_at ? fmtTime(d.responded_at) : ''}</Badge>}
+            {d.status === 'missed' && <Badge tone="danger" dot>{t('Missed')}</Badge>}
+            {d.status === 'skipped' && <Badge dot>{t('Skipped')}</Badge>}
             {d.status === 'pending' &&
               (readOnly || !due ? (
-                <Badge tone="info">{due ? 'Due' : 'Upcoming'}</Badge>
+                <Badge tone="info">{due ? t('Due') : t('Upcoming')}</Badge>
               ) : (
                 <div className="row" style={{ '--gap': '6px' }}>
                   <button type="button" className="btn primary sm" disabled={busy === d.id} onClick={() => mark(d, 'taken')}>
-                    <Check size={17} /> Taken
+                    <Check size={17} /> {t('Mark taken')}
                   </button>
-                  <button type="button" className="btn ghost icon sm" disabled={busy === d.id} onClick={() => mark(d, 'skipped')} aria-label={`Skip ${d.name}`} title="Skip this dose">
+                  <button type="button" className="btn ghost icon sm" disabled={busy === d.id} onClick={() => mark(d, 'skipped')} aria-label={`Skip ${d.name}`} title={t('Skip this dose')}>
                     <SkipForward size={17} />
                   </button>
                 </div>
@@ -131,6 +133,7 @@ export function BookingRow({ b, to, showPatient = false }) {
 }
 
 export function NextVisit({ booking }) {
+  useLang();
   if (!booking) {
     return (
       <div className="row" style={{ '--gap': '14px' }}>
@@ -138,8 +141,8 @@ export function NextVisit({ booking }) {
           <CalendarClock size={22} />
         </div>
         <div className="grow">
-          <div className="strong">No upcoming visits</div>
-          <div className="small muted">Book a doctor, nurse or therapist to come home.</div>
+          <div className="strong">{t('No upcoming visits')}</div>
+          <div className="small muted">{t('Book a doctor, nurse or therapist to come home.')}</div>
         </div>
         <Link to="/book" className="btn primary sm">
           Book
@@ -153,7 +156,7 @@ export function NextVisit({ booking }) {
       <div className="grow">
         <div className="strong">{booking.service_name}</div>
         <div className="small muted">
-          {booking.professional_name ?? 'Finding the nearest professional'} · {fmtDay(booking.scheduled_at)}, {fmtTime(booking.scheduled_at)}
+          {booking.professional_name ?? t('Finding the nearest professional')} · {fmtDay(booking.scheduled_at)}, {fmtTime(booking.scheduled_at)}
         </div>
       </div>
       <StatusBadge kind="booking" value={booking.status} />

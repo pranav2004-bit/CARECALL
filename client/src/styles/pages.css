@@ -349,3 +349,36 @@
     background: rgba(149, 31, 25, 0.95);
   }
 }
+
+/* ── Legal pages ──────────────────────────────────────────────────── */
+.legal {
+  min-height: 100vh;
+  background: var(--bg);
+}
+.legal-head {
+  padding: 18px var(--gutter, 20px);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.legal-body {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px var(--gutter, 20px) 64px;
+  line-height: 1.65;
+}
+.legal-body h1 {
+  margin-top: 12px;
+}
+.legal-body h2 {
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  margin: 28px 0 8px;
+}
+.legal-body ul {
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
+.legal-body .callout {
+  margin: 20px 0;
+}

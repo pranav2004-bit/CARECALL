@@ -8,8 +8,9 @@ import { zonedDateString, zonedDateTime } from './util.js';
 
 /**
  * Creates today's dose rows for every active medication (idempotent thanks to the
- * UNIQUE (medication_id, scheduled_for) constraint). Only slots that can still be reminded
- * are created — a medicine added at 3 pm must not produce an already-"missed" 8 am dose.
+ * UNIQUE (medication_id, scheduled_for) constraint). Only slots still inside the grace period
+ * are created — a medicine added at 3 pm must not produce an already-"missed" 8 am dose — but
+ * a server that was asleep (free hosting) still catches up on doses due in the last hour.
  */
 export async function materialiseDoses(now = new Date(), { patientId = null } = {}) {
   const today = zonedDateString(now, config.timezone);
@@ -19,7 +20,7 @@ export async function materialiseDoses(now = new Date(), { patientId = null } = 
        AND ($2::uuid IS NULL OR patient_id = $2)`,
     [today, patientId],
   );
-  const earliest = now.getTime() - 10 * 60 * 1000;
+  const earliest = now.getTime() - config.missedDoseGraceMinutes * 60 * 1000;
   for (const med of meds) {
     for (const time of med.times) {
       const at = zonedDateTime(today, time, config.timezone);
@@ -39,22 +40,25 @@ export async function materialiseDoses(now = new Date(), { patientId = null } = 
  */
 export async function processReminders(now = new Date()) {
   const due = await db.many(
-    `SELECT d.id, d.patient_id, m.name, m.dosage, m.instructions,
+    `SELECT d.id, d.patient_id, d.scheduled_for, m.name, m.dosage, m.instructions,
             coalesce(p.reminder_channels, '{app}') AS channels
      FROM medication_doses d
      JOIN medications m ON m.id = d.medication_id
      LEFT JOIN patient_profiles p ON p.user_id = d.patient_id
      WHERE d.status = 'pending' AND d.scheduled_for <= $1
-       AND d.scheduled_for > $1::timestamptz - interval '10 minutes'
+       AND d.scheduled_for > $1::timestamptz - make_interval(mins => $2)
        AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.kind = 'medicine_reminder' AND n.link = '/medicines#' || d.id)`,
-    [now.toISOString()],
+    [now.toISOString(), config.missedDoseGraceMinutes],
   );
   for (const dose of due) {
+    // Late reminders (after downtime) say when the dose was due.
+    const late = now.getTime() - new Date(dose.scheduled_for).getTime() > 10 * 60 * 1000;
+    const dueAt = new Date(dose.scheduled_for).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: config.timezone });
     await notify(
       [dose.patient_id],
       {
         kind: 'medicine_reminder',
-        title: `Time for ${dose.name}`,
+        title: late ? `${dose.name} was due at ${dueAt}` : `Time for ${dose.name}`,
         body: `${dose.dosage}${dose.instructions ? ` · ${dose.instructions}` : ''}. Tap “Taken” once you have had it.`,
         link: `/medicines#${dose.id}`,
       },

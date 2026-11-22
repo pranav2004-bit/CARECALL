@@ -10,6 +10,9 @@ import { ToastProvider } from './context/ToastContext.jsx';
 const Landing = lazy(() => import('./pages/public/Landing.jsx'));
 const Login = lazy(() => import('./pages/public/Login.jsx'));
 const Register = lazy(() => import('./pages/public/Register.jsx'));
+const Privacy = lazy(() => import('./pages/public/Legal.jsx').then((m) => ({ default: m.Privacy })));
+const Terms = lazy(() => import('./pages/public/Legal.jsx').then((m) => ({ default: m.Terms })));
+const PilotReport = lazy(() => import('./pages/admin/PilotReport.jsx'));
 
 const PatientHome = lazy(() => import('./pages/patient/Home.jsx'));
 const Assistant = lazy(() => import('./pages/care/Assistant.jsx'));
@@ -101,6 +104,8 @@ export default function App() {
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
                 <Route path="/register" element={<PublicOnly><Register /></PublicOnly>} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/terms" element={<Terms />} />
 
                 <Route element={<RequireAuth><AppShell /></RequireAuth>}>
                   <Route path="/home" element={<RequireAuth roles={['patient']}><PatientHome /></RequireAuth>} />
@@ -138,6 +143,7 @@ export default function App() {
                   <Route path="/admin/system" element={<RequireAuth roles={['admin']}><AdminSystem /></RequireAuth>} />
                   <Route path="/admin/partners" element={<RequireAuth roles={['admin']}><AdminPartners /></RequireAuth>} />
                   <Route path="/admin/icu" element={<RequireAuth roles={['admin']}><AdminIcu /></RequireAuth>} />
+                  <Route path="/admin/pilot" element={<RequireAuth roles={['admin']}><PilotReport /></RequireAuth>} />
 
                   <Route path="/partner" element={<RequireAuth roles={['partner']}><PartnerHome /></RequireAuth>} />
                   <Route path="/partner/lab" element={<RequireAuth roles={['partner']}><LabVisits /></RequireAuth>} />

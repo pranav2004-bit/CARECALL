@@ -9,7 +9,10 @@ import { PRO_KIND } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import AddressPicker from '../../components/AddressPicker.jsx';
 import DeviceAlerts from '../../components/DeviceAlerts.jsx';
+import PrivacyCard from '../../components/PrivacyCard.jsx';
+import ProDocuments from '../../components/ProDocuments.jsx';
 import { Badge, Field, FormError, PageHead } from '../../components/ui.jsx';
+import LanguagePicker from '../../components/LanguagePicker.jsx';
 
 function ConditionsInput({ value, onChange }) {
   const [draft, setDraft] = useState('');
@@ -265,6 +268,12 @@ export default function Profile() {
         title="Profile"
         actions={user.role === 'professional' && <Badge tone={p.verified ? 'ok' : 'warn'}>{p.verified ? `Verified ${PRO_KIND[p.kind]}` : 'Verification pending'}</Badge>}
       />
+      {['patient', 'family'].includes(user.role) && (
+        <section className="card">
+          <LanguagePicker />
+          <p className="tiny muted" style={{ marginTop: 8 }}>Home, SOS and medicine screens are available in Hindi and Kannada. The choice is saved on this device.</p>
+        </section>
+      )}
       <form className="card stack" onSubmit={save} noValidate style={{ '--gap': '18px' }}>
         <h2 style={{ fontFamily: 'var(--font-body)', fontSize: '1.05rem' }}>Personal details</h2>
         <div className="grid cols-2">
@@ -379,10 +388,12 @@ export default function Profile() {
         </div>
       </form>
 
+      {user.role === 'professional' && <ProDocuments />}
       <DeviceAlerts />
       {user.role === 'patient' && <FamilyCircle />}
       {user.role === 'family' && <LinkedPatients />}
       <ChangePassword />
+      <PrivacyCard />
     </div>
   );
 }

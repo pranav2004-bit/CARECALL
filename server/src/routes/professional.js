@@ -5,6 +5,10 @@ import { assertPatientAccess } from '../services/access.js';
 import { BOOKING_LIST_SQL } from '../services/bookings.js';
 import { computeRisks, loadPatientData, lonelinessAssessment } from '../services/risk.js';
 import { ageFromDob } from '../services/util.js';
+import { z } from 'zod';
+import { badRequest, notFound } from '../middleware/errors.js';
+import { adminIds, notify } from '../services/notify.js';
+import { deleteStoredFile, discardUpload, sendStoredFile, storeUpload, uploader } from '../services/storage.js';
 
 /** Share of the visit fee paid out to the professional; the rest is the platform commission. */
 export const PROFESSIONAL_SHARE = 0.8;
@@ -63,6 +67,10 @@ router.get('/earnings', async (req, res) => {
      FROM attendance a JOIN bookings b ON b.id = a.booking_id WHERE a.professional_id = $1`,
     [req.user.id],
   );
+  const stars = await db.one(
+    `SELECT count(*)::int AS n, round(avg(rating)::numeric, 1)::float AS avg FROM visit_feedback WHERE professional_id = $1`,
+    [req.user.id],
+  );
   const share = (n) => Math.round(n * PROFESSIONAL_SHARE);
   res.json({
     share: PROFESSIONAL_SHARE,
@@ -77,9 +85,68 @@ router.get('/earnings', async (req, res) => {
     uncollectedCash: totals.uncollected,
     visits: totals.visits,
     onTimePct: rating.on_time_pct,
+    rating: { average: stars.avg, count: stars.n },
     daily: daily.map((d) => ({ ...d, payout: share(d.gross) })),
     recent,
   });
+});
+
+// ── Documents the operations desk checks before verifying the professional ──
+const docUpload = uploader(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], 'Upload a PDF, JPG, PNG or WEBP file');
+
+router.get('/documents', async (req, res) => {
+  res.json({
+    documents: await db.many(
+      `SELECT id, kind, number, file_name, mime_type, size_bytes, status, review_note, reviewed_at, created_at
+       FROM professional_documents WHERE professional_id = $1 ORDER BY created_at DESC`,
+      [req.user.id],
+    ),
+  });
+});
+
+router.post('/documents', docUpload.single('file'), async (req, res) => {
+  let stored;
+  try {
+    if (!req.file) throw badRequest('Choose a file to upload');
+    const meta = z
+      .object({
+        kind: z.enum(['registration', 'id_proof', 'qualification', 'other']),
+        number: z.string().trim().max(60).optional(),
+      })
+      .parse(req.body);
+    stored = await storeUpload(req.file);
+    const doc = await db.one(
+      `INSERT INTO professional_documents (professional_id, kind, number, file_name, stored_name, mime_type, size_bytes, content)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, kind, number, file_name, status, created_at`,
+      [req.user.id, meta.kind, meta.number || null, req.file.originalname.slice(0, 200), stored.storedName, req.file.mimetype, req.file.size, stored.content],
+    );
+    await notify(await adminIds(), {
+      kind: 'account',
+      title: 'Document to check',
+      body: `${req.user.name} uploaded a ${meta.kind.replace('_', ' ')} for verification.`,
+      link: '/admin/people',
+    });
+    res.status(201).json({ document: doc });
+  } catch (err) {
+    discardUpload(stored);
+    throw err;
+  }
+});
+
+router.get('/documents/:id/file', async (req, res) => {
+  const doc = await db.one('SELECT * FROM professional_documents WHERE id = $1 AND professional_id = $2', [req.params.id, req.user.id]);
+  if (!doc) throw notFound('Document not found');
+  sendStoredFile(res, doc);
+});
+
+router.delete('/documents/:id', async (req, res) => {
+  const doc = await db.one(
+    `DELETE FROM professional_documents WHERE id = $1 AND professional_id = $2 AND status <> 'approved' RETURNING stored_name, content`,
+    [req.params.id, req.user.id],
+  );
+  if (!doc) throw badRequest('Approved documents cannot be removed');
+  deleteStoredFile(doc);
+  res.json({ ok: true });
 });
 
 router.get('/patients', async (req, res) => {

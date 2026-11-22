@@ -5,6 +5,7 @@ import { usePatient } from '../context/PatientContext.jsx';
 import { api } from '../lib/api.js';
 import { getPosition } from '../lib/hooks.js';
 import { Dialog, FormError } from './ui.jsx';
+import { useT } from '../lib/i18n.js';
 
 /**
  * Panic button. Sends an SOS to family, care manager and the operations desk, with the
@@ -12,6 +13,7 @@ import { Dialog, FormError } from './ui.jsx';
  */
 export default function SosDialog({ open, onClose }) {
   const { body, patient, isSelf } = usePatient();
+  const t = useT();
   const [stage, setStage] = useState('confirm');
   const [error, setError] = useState(null);
   const [alert, setAlert] = useState(null);
@@ -50,27 +52,28 @@ export default function SosDialog({ open, onClose }) {
   };
 
   return (
-    <Dialog open={open} onClose={close} title={stage === 'sent' ? 'Help is on the way' : 'Send an SOS?'}>
+    <Dialog open={open} onClose={close} title={stage === 'sent' ? t('Help is on the way') : t('Send an SOS?')}>
       {stage !== 'sent' ? (
         <div className="stack">
           <p>
-            {isSelf ? 'Your' : `${patient?.name ?? 'Your family member'}’s`} family, care manager and the CareCall emergency desk will be alerted
-            immediately by app, SMS, WhatsApp and phone call.
+            {isSelf
+              ? t('Your family, care manager and the CareCall emergency desk will be alerted immediately by app, SMS, WhatsApp and phone call.')
+              : `${patient?.name ?? 'Your family member'}’s family, care manager and the CareCall emergency desk will be alerted immediately by app, SMS, WhatsApp and phone call.`}
           </p>
           <div className="field">
-            <label htmlFor="sos-note">What’s happening? (optional)</label>
-            <input id="sos-note" className="input" value={note} maxLength={240} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Fell in the bathroom, chest pain" />
+            <label htmlFor="sos-note">{t('What’s happening? (optional)')}</label>
+            <input id="sos-note" className="input" value={note} maxLength={240} onChange={(e) => setNote(e.target.value)} placeholder={t('e.g. Fell in the bathroom, chest pain')} />
           </div>
           <FormError error={error} />
           <button type="button" className="btn danger lg block" onClick={send} disabled={stage === 'sending'}>
             {stage === 'sending' ? <span className="spinner" /> : <Siren size={22} />}
-            {stage === 'sending' ? 'Sending SOS…' : 'Send SOS now'}
+            {stage === 'sending' ? t('Sending SOS…') : t('Send SOS now')}
           </button>
           <a className="btn lg block" href="tel:112">
-            <Phone size={20} /> Call 112 directly
+            <Phone size={20} /> {t('Call 112 directly')}
           </a>
           <p className="small muted row" style={{ '--gap': '6px' }}>
-            <MapPin size={15} /> {isSelf ? 'Your current location is shared if your browser allows it.' : 'Their home address on file is shared with responders.'}
+            <MapPin size={15} /> {isSelf ? t('Your current location is shared if your browser allows it.') : 'Their home address on file is shared with responders.'}
           </p>
         </div>
       ) : (
@@ -78,19 +81,19 @@ export default function SosDialog({ open, onClose }) {
           <div className="callout ok">
             <CheckCircle2 size={22} />
             <div>
-              <strong>SOS sent.</strong>{' '}
+              <strong>{t('SOS sent.')}</strong>{' '}
               {alert?.status === 'dispatched'
-                ? 'The nearest ambulance has been alerted, and your family and the emergency desk are following up.'
-                : 'Your family and the emergency desk have been alerted and will arrange an ambulance if needed.'}{' '}
-              Stay where you are if it is safe.
+                ? t('The nearest ambulance has been alerted, and your family and the emergency desk are following up.')
+                : t('Your family and the emergency desk have been alerted and will arrange an ambulance if needed.')}{' '}
+              {t('Stay where you are if it is safe.')}
             </div>
           </div>
           <a className="btn danger lg block" href="tel:108">
-            <Phone size={20} /> Call ambulance (108)
+            <Phone size={20} /> {t('Call ambulance (108)')}
           </a>
           {alert && (
             <Link className="btn block" to={`/alerts/${alert.id}`} onClick={close}>
-              Track this alert
+              {t('Track this alert')}
             </Link>
           )}
         </div>

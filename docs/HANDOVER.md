@@ -24,6 +24,14 @@ Everything that can be built without your accounts, keys or devices is built and
 | 10 | **Apple developer account and a Mac with Xcode** | `flutter build ipa --dart-define=API_URL=https://<site>`. Set the bundle id and signing team. |
 | 11 | **Wearables / fall cameras** | Create a device key per patient in Health monitor → Connected devices, and point the device, its vendor cloud or an IoT Hub route at `POST /api/ingest/vitals` with header `X-Device-Key`. The format is in DEPLOYMENT.md §3. |
 
+## 2b. Before real families join
+
+| # | What | Notes |
+|---|---|---|
+| 11b | **Review the privacy notice and terms** | `client/src/pages/public/Legal.jsx`. Written for the DPDP Act 2023 but not reviewed by a lawyer. Set `VITE_SUPPORT_EMAIL`. If the wording changes, bump `LEGAL_VERSION` in `server/src/services/legal.js` and the page so people accept again. |
+| 11c | **Check the Hindi and Kannada wording** | `client/src/lib/i18n.js`, written without a native-speaker review. |
+| 11d | **Accept the Android SDK licences** | `flutter doctor --android-licenses` on the build machine, if the APK build asks for it. |
+
 ## 3. Business decisions to confirm
 
 | # | Decision | Where it lives today |
