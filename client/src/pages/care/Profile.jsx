@@ -8,6 +8,7 @@ import { api } from '../../lib/api.js';
 import { PRO_KIND } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
 import AddressPicker from '../../components/AddressPicker.jsx';
+import DeviceAlerts from '../../components/DeviceAlerts.jsx';
 import { Badge, Field, FormError, PageHead } from '../../components/ui.jsx';
 
 function ConditionsInput({ value, onChange }) {
@@ -378,6 +379,7 @@ export default function Profile() {
         </div>
       </form>
 
+      <DeviceAlerts />
       {user.role === 'patient' && <FamilyCircle />}
       {user.role === 'family' && <LinkedPatients />}
       <ChangePassword />

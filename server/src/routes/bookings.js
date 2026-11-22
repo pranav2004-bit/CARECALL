@@ -7,6 +7,7 @@ import { validate } from '../middleware/validate.js';
 import { canAccessPatient, patientWatchers, resolvePatientId } from '../services/access.js';
 import { ACTIVE_STATUSES, BOOKING_LIST_SQL, bookingDetail, createBooking, reassignBooking } from '../services/bookings.js';
 import { notify } from '../services/notify.js';
+import { OFFLINE_METHODS, OfflinePaymentSchema, recordOfflinePayment } from '../services/payments.js';
 import { emitToBooking, emitToUser } from '../services/realtime.js';
 import { haversineKm } from '../services/util.js';
 import { recordVitals, VitalsSchema } from '../services/vitals.js';
@@ -182,6 +183,7 @@ const CompleteSchema = z.object({
   followUpInDays: z.number().int().min(1).max(90).optional(),
   vitals: VitalsSchema.optional(),
   paymentCollected: z.boolean().default(false),
+  paymentMethod: z.enum(OFFLINE_METHODS).default('cash'),
 });
 
 router.post('/:id/complete', requireRole('professional'), validate(CompleteSchema), async (req, res) => {
@@ -198,6 +200,9 @@ router.post('/:id/complete', requireRole('professional'), validate(CompleteSchem
     [booking.id, booking.patient_id, req.user.id, b.diagnosis, b.treatment, JSON.stringify(b.prescription), b.advice ?? null, followUpAt?.toISOString() ?? null],
   );
   await db.query(`UPDATE attendance SET check_out_at = now() WHERE booking_id = $1`, [booking.id]);
+  if (b.paymentCollected && booking.payment_status === 'due' && !booking.covered_by_plan && booking.price > 0) {
+    await recordOfflinePayment({ kind: 'booking', refId: booking.id, method: b.paymentMethod, user: req.user });
+  }
   await db.query(
     `UPDATE bookings SET status = 'completed', completed_at = now(),
        payment_status = CASE WHEN $2 OR covered_by_plan OR price = 0 THEN 'paid' ELSE payment_status END
@@ -251,11 +256,11 @@ router.post('/:id/complete', requireRole('professional'), validate(CompleteSchem
   res.json({ booking: await bookingDetail(booking.id), followUp });
 });
 
-router.post('/:id/payment', requireRole('admin', 'professional'), async (req, res) => {
+router.post('/:id/payment', requireRole('admin', 'professional'), validate(OfflinePaymentSchema), async (req, res) => {
   const booking = await loadForUser(req);
   if (req.user.role === 'professional') assertAssignedPro(req, booking);
   if (booking.status === 'cancelled') throw badRequest('Booking was cancelled');
-  await db.query(`UPDATE bookings SET payment_status = 'paid' WHERE id = $1`, [booking.id]);
+  await recordOfflinePayment({ kind: 'booking', refId: booking.id, method: req.body.method, note: req.body.note, user: req.user });
   res.json({ booking: await bookingDetail(booking.id) });
 });
 

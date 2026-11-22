@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { azureOpenAIConfigured, config, razorpayConfigured, twilioConfigured } from '../config.js';
+import { azureOpenAIConfigured, config, razorpayConfigured, smtpConfigured, twilioConfigured } from '../config.js';
 import { db } from '../db/index.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { notFound } from '../middleware/errors.js';
@@ -260,6 +260,9 @@ router.get('/integrations', async (req, res) => {
     twilioWhatsApp: twilioConfigured() && Boolean(config.twilio.whatsappFrom),
     razorpay: razorpayConfigured(),
     razorpayWebhook: razorpayConfigured() && Boolean(config.razorpay.webhookSecret),
+    email: smtpConfigured(),
+    pushDevices: (await db.one('SELECT count(*)::int AS n FROM push_subscriptions')).n,
+    fileStorage: config.fileStorage,
   });
 });
 

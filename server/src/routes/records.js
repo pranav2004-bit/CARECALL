@@ -1,41 +1,17 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import { Router } from 'express';
-import multer from 'multer';
 import { z } from 'zod';
-import { config } from '../config.js';
 import { db } from '../db/index.js';
 import { requireAuth } from '../middleware/auth.js';
 import { badRequest, forbidden, notFound } from '../middleware/errors.js';
 import { validate } from '../middleware/validate.js';
 import { assertPatientAccess, patientWatchers, resolvePatientId } from '../services/access.js';
 import { notify } from '../services/notify.js';
+import { deleteStoredFile, discardUpload, sendStoredFile, storeUpload, uploader } from '../services/storage.js';
 
 const router = Router();
 router.use(requireAuth);
 
-fs.mkdirSync(config.uploadDir, { recursive: true });
-
-const ALLOWED_TYPES = new Map([
-  ['application/pdf', '.pdf'],
-  ['image/jpeg', '.jpg'],
-  ['image/png', '.png'],
-  ['image/webp', '.webp'],
-]);
-
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: config.uploadDir,
-    // Stored under a random name — the original filename is kept only in the database.
-    filename: (req, file, cb) => cb(null, `${crypto.randomUUID()}${ALLOWED_TYPES.get(file.mimetype) ?? ''}`),
-  }),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 10 },
-  fileFilter: (req, file, cb) => {
-    if (!ALLOWED_TYPES.has(file.mimetype)) return cb(badRequest('Upload a PDF, JPG, PNG or WEBP file'));
-    cb(null, true);
-  },
-});
+const upload = uploader(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], 'Upload a PDF, JPG, PNG or WEBP file');
 
 /** Unified medical timeline: visit reports, uploaded documents, AI triage sessions and care notes. */
 router.get('/records', async (req, res) => {
@@ -71,6 +47,7 @@ router.get('/records', async (req, res) => {
 });
 
 router.post('/documents', upload.single('file'), async (req, res) => {
+  let stored;
   try {
     if (!req.file) throw badRequest('Choose a file to upload');
     const meta = z
@@ -80,17 +57,18 @@ router.post('/documents', upload.single('file'), async (req, res) => {
       })
       .parse(req.body);
     const patientId = await resolvePatientId(req);
+    stored = await storeUpload(req.file);
     const doc = await db.one(
-      `INSERT INTO documents (patient_id, uploaded_by, title, kind, file_name, stored_name, mime_type, size_bytes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, title, kind, file_name, mime_type, size_bytes, created_at`,
-      [patientId, req.user.id, meta.title, meta.kind, req.file.originalname.slice(0, 200), req.file.filename, req.file.mimetype, req.file.size],
+      `INSERT INTO documents (patient_id, uploaded_by, title, kind, file_name, stored_name, mime_type, size_bytes, content)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, title, kind, file_name, mime_type, size_bytes, created_at`,
+      [patientId, req.user.id, meta.title, meta.kind, req.file.originalname.slice(0, 200), stored.storedName, req.file.mimetype, req.file.size, stored.content],
     );
     if (req.user.id !== patientId) {
       await notify([patientId], { kind: 'record', title: 'New document added', body: `${req.user.name} added “${meta.title}”.`, link: '/records' });
     }
     res.status(201).json({ document: doc });
   } catch (err) {
-    if (req.file) fs.rm(req.file.path, { force: true }, () => {});
+    discardUpload(stored);
     throw err;
   }
 });
@@ -104,13 +82,7 @@ async function loadDocument(req) {
 
 router.get('/documents/:id/file', async (req, res) => {
   const doc = await loadDocument(req);
-  const filePath = path.join(config.uploadDir, path.basename(doc.stored_name));
-  if (!fs.existsSync(filePath)) throw notFound('File is missing from storage');
-  res.setHeader('Content-Type', doc.mime_type);
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  const disposition = req.query.download ? 'attachment' : 'inline';
-  res.setHeader('Content-Disposition', `${disposition}; filename*=UTF-8''${encodeURIComponent(doc.file_name)}`);
-  fs.createReadStream(filePath).pipe(res);
+  sendStoredFile(res, doc, { download: Boolean(req.query.download) });
 });
 
 router.delete('/documents/:id', async (req, res) => {
@@ -119,7 +91,7 @@ router.delete('/documents/:id', async (req, res) => {
     throw forbidden('Only the uploader or the patient can remove this document');
   }
   await db.query('DELETE FROM documents WHERE id = $1', [doc.id]);
-  fs.rm(path.join(config.uploadDir, path.basename(doc.stored_name)), { force: true }, () => {});
+  deleteStoredFile(doc);
   res.json({ ok: true });
 });
 

@@ -443,3 +443,33 @@ CREATE TABLE IF NOT EXISTS voice_checkins (
   created_at        timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS voice_patient_idx ON voice_checkins(patient_id, created_at DESC);
+
+-- ── Free alert channels: email and browser push ─────────────────────────────
+ALTER TABLE outbound_messages DROP CONSTRAINT IF EXISTS outbound_messages_channel_check;
+ALTER TABLE outbound_messages ADD CONSTRAINT outbound_messages_channel_check CHECK (channel IN ('sms','whatsapp','voice','email','push'));
+
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint    text NOT NULL UNIQUE,
+  p256dh      text NOT NULL,
+  auth        text NOT NULL,
+  user_agent  text,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  last_used_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS push_user_idx ON push_subscriptions(user_id);
+
+-- Small key/value store for settings the server generates itself (e.g. push keys).
+CREATE TABLE IF NOT EXISTS app_settings (
+  key        text PRIMARY KEY,
+  value      jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ── Uploaded files kept in the database (FILE_STORAGE=database) ─────────────
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS content bytea;
+
+-- ── Offline payments (cash / UPI collected in person) ───────────────────────
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS method text;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS note text;

@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { api } from '../../lib/api.js';
 import { fmtDateTime, inr, PRO_KIND } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
+import MarkPaid from '../../components/MarkPaid.jsx';
 import { Async, Badge, Dialog, Empty, FormError, PageHead, StatusBadge } from '../../components/ui.jsx';
 
 const FILTERS = [
@@ -72,10 +73,14 @@ export default function AdminBookings() {
   const [assigning, setAssigning] = useState(null);
   useSocketEvent('notification', (n) => n.kind === 'booking' && state.reload());
 
-  const markPaid = async (b) => {
-    await api(`/bookings/${b.id}/payment`, { method: 'POST' });
-    toast(`${b.reference} marked as paid`);
-    state.reload();
+  const markPaid = async (b, method) => {
+    try {
+      await api(`/bookings/${b.id}/payment`, { method: 'POST', body: { method } });
+      toast(`${b.reference} marked as paid`);
+      state.reload();
+    } catch (err) {
+      toast('Could not record the payment', { body: err.message, tone: 'danger' });
+    }
   };
 
   return (
@@ -138,9 +143,7 @@ export default function AdminBookings() {
                             </button>
                           )}
                           {b.status === 'completed' && b.payment_status === 'due' && !b.covered_by_plan && (
-                            <button type="button" className="btn sm ghost" onClick={() => markPaid(b)}>
-                              Mark paid
-                            </button>
+                            <MarkPaid onPaid={(method) => markPaid(b, method)} />
                           )}
                         </td>
                       </tr>

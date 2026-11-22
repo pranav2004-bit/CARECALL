@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { z } from 'zod';
 import { config, razorpayConfigured } from '../config.js';
 import { db } from '../db/index.js';
 import { badRequest, notFound } from '../middleware/errors.js';
@@ -110,14 +111,40 @@ export async function markPaid(providerOrderId, providerPaymentId) {
   const updated = await db.one(`UPDATE ${table} SET payment_status = 'paid' WHERE id = $1 AND payment_status <> 'paid' RETURNING id`, [payment.ref_id]);
   if (updated) {
     const watchers = await patientWatchers(payment.patient_id);
+    const offline = payment.provider === 'offline';
     await notify([payment.patient_id, ...watchers.map((w) => w.id)], {
       kind: 'payment',
       title: `Payment received — ₹${(payment.amount_paise / 100).toLocaleString('en-IN')}`,
-      body: `Thank you. Reference ${providerPaymentId}.`,
+      body: offline ? `Thank you. Paid by ${METHOD_LABEL[payment.method] ?? payment.method}, ${providerPaymentId}.` : `Thank you. Reference ${providerPaymentId}.`,
       link: payment.kind === 'booking' ? `/bookings/${payment.ref_id}` : payment.kind === 'order' ? '/store?tab=orders' : '/plans',
     });
   }
   return payment;
 }
+
+export const OFFLINE_METHODS = ['cash', 'upi', 'card', 'bank_transfer'];
+const METHOD_LABEL = { cash: 'cash', upi: 'UPI', card: 'card', bank_transfer: 'bank transfer' };
+
+/**
+ * Records money collected in person (cash, UPI to the clinic's QR, card machine) so the
+ * pilot can run without an online payment gateway. Creates a ledger row and marks the
+ * booking, plan or order paid, exactly like an online payment.
+ */
+export async function recordOfflinePayment({ kind, refId, method = 'cash', note, user }) {
+  if (!OFFLINE_METHODS.includes(method)) throw badRequest('Unknown payment method');
+  const due = await amountDue(kind, refId);
+  const ref = `offline_${crypto.randomUUID()}`;
+  await db.query(
+    `INSERT INTO payments (kind, ref_id, patient_id, created_by, amount_paise, provider, provider_order_id, method, note)
+     VALUES ($1,$2,$3,$4,$5,'offline',$6,$7,$8)`,
+    [kind, refId, due.patientId, user.id, Math.round(due.rupees * 100), ref, method, note?.trim() || null],
+  );
+  return markPaid(ref, `recorded by ${user.name}`);
+}
+
+export const OfflinePaymentSchema = z.object({
+  method: z.enum(OFFLINE_METHODS).default('cash'),
+  note: z.string().trim().max(200).optional(),
+});
 
 export { razorpayConfigured };

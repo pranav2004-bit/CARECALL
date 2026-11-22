@@ -1,16 +1,14 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import multer from 'multer';
 import { z } from 'zod';
-import { config } from '../config.js';
 import { db } from '../db/index.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { badRequest, conflict, forbidden, notFound } from '../middleware/errors.js';
 import { validate } from '../middleware/validate.js';
 import { patientWatchers } from '../services/access.js';
 import { notify } from '../services/notify.js';
+import { OfflinePaymentSchema, recordOfflinePayment } from '../services/payments.js';
+import { discardUpload, sendStoredFile, storeUpload, uploader } from '../services/storage.js';
 import { assignCareManager, setOrderStatus } from './commerce.js';
 
 /**
@@ -97,21 +95,10 @@ partnerRouter.get('/lab/bookings', requireOrgKind('lab'), async (req, res) => {
   res.json({ bookings: rows });
 });
 
-const ALLOWED_TYPES = new Map([
-  ['application/pdf', '.pdf'],
-  ['image/jpeg', '.jpg'],
-  ['image/png', '.png'],
-]);
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: config.uploadDir,
-    filename: (req, file, cb) => cb(null, `${crypto.randomUUID()}${ALLOWED_TYPES.get(file.mimetype) ?? ''}`),
-  }),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 5 },
-  fileFilter: (req, file, cb) => (ALLOWED_TYPES.has(file.mimetype) ? cb(null, true) : cb(badRequest('Upload a PDF, JPG or PNG report'))),
-});
+const upload = uploader(['application/pdf', 'image/jpeg', 'image/png'], 'Upload a PDF, JPG or PNG report');
 
 partnerRouter.post('/lab/bookings/:id/report', requireOrgKind('lab'), upload.single('file'), async (req, res) => {
+  let stored;
   try {
     if (!req.file) throw badRequest('Choose the report file');
     const booking = await db.one(
@@ -122,10 +109,11 @@ partnerRouter.post('/lab/bookings/:id/report', requireOrgKind('lab'), upload.sin
     if (!booking) throw notFound('Visit not found for your lab');
     if (booking.status !== 'completed') throw badRequest('Upload the report after the sample collection visit is completed');
     const title = String(req.body.title || `${booking.service_name} report`).trim().slice(0, 120);
+    stored = await storeUpload(req.file);
     const doc = await db.one(
-      `INSERT INTO documents (patient_id, uploaded_by, title, kind, file_name, stored_name, mime_type, size_bytes, booking_id)
-       VALUES ($1,$2,$3,'lab_report',$4,$5,$6,$7,$8) RETURNING id, title, created_at`,
-      [booking.patient_id, req.user.id, title, req.file.originalname.slice(0, 200), req.file.filename, req.file.mimetype, req.file.size, booking.id],
+      `INSERT INTO documents (patient_id, uploaded_by, title, kind, file_name, stored_name, mime_type, size_bytes, booking_id, content)
+       VALUES ($1,$2,$3,'lab_report',$4,$5,$6,$7,$8,$9) RETURNING id, title, created_at`,
+      [booking.patient_id, req.user.id, title, req.file.originalname.slice(0, 200), stored.storedName, req.file.mimetype, req.file.size, booking.id, stored.content],
     );
     const watchers = await patientWatchers(booking.patient_id);
     await notify([booking.patient_id, ...watchers.map((w) => w.id)], {
@@ -136,7 +124,7 @@ partnerRouter.post('/lab/bookings/:id/report', requireOrgKind('lab'), upload.sin
     });
     res.status(201).json({ document: doc });
   } catch (err) {
-    if (req.file) fs.rm(req.file.path, { force: true }, () => {});
+    discardUpload(stored);
     throw err;
   }
 });
@@ -159,12 +147,15 @@ partnerRouter.get('/orders/:id/prescription', requireOrgKind('pharmacy', 'suppli
     [req.params.id, req.org.id],
   );
   if (!doc) throw notFound('No prescription attached');
-  const path = `${config.uploadDir}/${doc.stored_name.replace(/[\\/]/g, '')}`;
-  if (!fs.existsSync(path)) throw notFound('File is missing from storage');
-  res.setHeader('Content-Type', doc.mime_type);
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(doc.file_name)}`);
-  fs.createReadStream(path).pipe(res);
+  sendStoredFile(res, doc);
+});
+
+// Cash / UPI collected on delivery by the pharmacy or supplier.
+partnerRouter.post('/orders/:id/mark-paid', requireOrgKind('pharmacy', 'supplier'), validate(OfflinePaymentSchema), async (req, res) => {
+  const order = await db.one('SELECT id FROM orders WHERE id = $1 AND partner_org_id = $2', [req.params.id, req.org.id]);
+  if (!order) throw notFound('Order not found');
+  await recordOfflinePayment({ kind: 'order', refId: order.id, method: req.body.method, note: req.body.note, user: req.user });
+  res.json({ ok: true });
 });
 
 partnerRouter.post(

@@ -1,6 +1,6 @@
 # Handover: what you need to connect
 
-Everything that can be built without your accounts, keys or devices is built and tested. Each item below is ready and only needs your access. They are listed in a sensible order. Nothing breaks if you skip one: each feature falls back as described.
+Everything that can be built without your accounts, keys or devices is built and tested. **For a zero-cost pilot, follow `FREE_PILOT.md` instead**: it needs only free GitHub, Neon and Render accounts (plus Gmail for optional email alerts). Each item below is ready and only needs your access. They are listed in a sensible order. Nothing breaks if you skip one: each feature falls back as described.
 
 ## 1. Accounts and keys
 
@@ -8,9 +8,10 @@ Everything that can be built without your accounts, keys or devices is built and
 |---|---|---|---|---|
 | 1 | **Azure subscription** | Run `infra/main.bicep` (see DEPLOYMENT.md §2) | Hosting: App Service + Azure Database for PostgreSQL | Runs locally on embedded PostgreSQL |
 | 2 | **Strong `JWT_SECRET` and database password** | Bicep parameters (`jwtSecret`, `postgresAdminPassword`) | Secure sessions in production | Required: the server refuses to start in production without `JWT_SECRET` |
-| 3 | **First admin login** | `ADMIN_PASSWORD=… npm run create-admin --prefix server -- --email you@domain` | Operations desk access | Demo data is off in production by default |
+| 3 | **First admin login** | `ADMIN_PASSWORD=… npm run create-admin --prefix server -- --email you@domain`, or set `ADMIN_EMAIL` and `ADMIN_PASSWORD` on the host (created on first start) | Operations desk access | Demo data is off in production by default |
 | 4 | **Azure OpenAI** (endpoint, key, deployment) | App settings `AZURE_OPENAI_*` | Model-assisted triage (the safety rules stay as a floor) | Clinical safety rules only |
 | 5 | **Twilio** (SID, token, SMS/voice number, WhatsApp sender) and **DLT registration** in India | App settings `TWILIO_*` | SMS, WhatsApp and voice-call reminders and alerts | In-app notifications; attempts logged as "not configured" in Admin → System |
+| 5b | **SMTP** (free: Gmail app password or Brevo) | App settings `SMTP_*`, plus `PUBLIC_URL` for links | Urgent alerts by email | Browser push and in-app alerts only |
 | 6 | **Razorpay** (key id, key secret, webhook secret) | App settings `RAZORPAY_*`; webhook URL `https://<site>/api/payments/webhook` for `payment.captured` and `order.paid` | "Pay online" on visits, plans and orders | Pay by UPI or cash, marked paid by hand |
 | 7 | **TURN relay** (e.g. Azure Communication Services or coturn) | Client build vars `VITE_TURN_URL`, `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL` | Video calls on strict mobile networks | Video works on most networks via STUN |
 | 8 | **GitHub repository** | Push this repo; add variable `AZURE_WEBAPP_NAME` and secret `AZURE_WEBAPP_PUBLISH_PROFILE` | CI on every push; one-click deploy (Actions → Deploy) | Build and deploy by hand |

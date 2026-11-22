@@ -533,6 +533,32 @@ export async function seedIfEmpty() {
     await seedDemo();
     console.log(`Demo data ready. Sign in with any *@carecall.demo account, password: ${DEMO_PASSWORD}`);
   }
+  if (!config.isTest) await ensureBootstrapAdmin();
+}
+
+/**
+ * First admin from environment variables, for hosts without a shell (Render's free plan).
+ * Set ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters). The account is created once; later
+ * restarts never change it, so remove ADMIN_PASSWORD from the host after the first sign-in.
+ */
+export async function ensureBootstrapAdmin(env = process.env) {
+  const email = env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = env.ADMIN_PASSWORD;
+  if (!email || !password) return null;
+  if (password.length < 12) {
+    console.warn('ADMIN_PASSWORD must be at least 12 characters; first admin not created.');
+    return null;
+  }
+  const existing = await db.one('SELECT id FROM users WHERE email = $1', [email]);
+  if (existing) return null;
+  const hash = await bcrypt.hash(password, 12);
+  const row = await db.one(`INSERT INTO users (role, name, email, password_hash) VALUES ('admin', $1, $2, $3) RETURNING id`, [
+    env.ADMIN_NAME?.trim() || 'Operations Desk',
+    email,
+    hash,
+  ]);
+  console.log(`Created the first admin account ${email}.`);
+  return row.id;
 }
 
 // CLI: node src/db/seed.js [--reset]

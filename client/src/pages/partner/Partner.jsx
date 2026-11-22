@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { api } from '../../lib/api.js';
 import { fmtDate, fmtDateTime, inr } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
+import MarkPaid from '../../components/MarkPaid.jsx';
 import { Async, Badge, Dialog, Empty, Field, FormError, Kpi, PageHead, StatusBadge } from '../../components/ui.jsx';
 
 const KIND = {
@@ -209,6 +210,15 @@ export function PartnerOrders() {
   const { user } = useAuth();
   const toast = useToast();
   const state = useApi('/partner/orders');
+  const markPaid = async (o, method) => {
+    try {
+      await api(`/partner/orders/${o.id}/mark-paid`, { method: 'POST', body: { method } });
+      toast(`Payment recorded for ${o.reference}`);
+      state.reload();
+    } catch (err) {
+      toast('Could not record the payment', { body: err.message, tone: 'danger' });
+    }
+  };
   const move = async (o, status) => {
     try {
       await api(`/partner/orders/${o.id}/status`, { method: 'POST', body: { status } });
@@ -264,6 +274,7 @@ export function PartnerOrders() {
                         {label}
                       </button>
                     ))}
+                    {o.payment_status !== 'paid' && o.status !== 'cancelled' && <MarkPaid label="Collected…" onPaid={(method) => markPaid(o, method)} />}
                   </div>
                 </article>
               ))}

@@ -1,6 +1,6 @@
 // Minimal service worker: makes CareCall installable and keeps the app shell available
 // on flaky connections. API calls and live data always go to the network.
-const SHELL = 'carecall-shell-v1';
+const SHELL = 'carecall-shell-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/favicon.svg', '/manifest.webmanifest'])));
@@ -33,4 +33,39 @@ self.addEventListener('fetch', (event) => {
   if (event.request.mode === 'navigate') {
     event.respondWith(fetch(event.request).catch(() => caches.match('/')));
   }
+});
+
+// ── Push alerts ─────────────────────────────────────────────────────────────
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { title: 'CareCall', body: event.data ? event.data.text() : '' };
+  }
+  const urgent = Boolean(data.urgent);
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'CareCall', {
+      body: data.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: data.tag,
+      data: { link: data.link || '/' },
+      requireInteraction: urgent,
+      renotify: Boolean(data.tag),
+      vibrate: urgent ? [400, 150, 400, 150, 400] : [120],
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.link || '/', self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
+      const win = wins.find((w) => new URL(w.url).origin === self.location.origin);
+      if (win) return win.focus().then(() => win.navigate(target)).catch(() => self.clients.openWindow(target));
+      return self.clients.openWindow(target);
+    }),
+  );
 });

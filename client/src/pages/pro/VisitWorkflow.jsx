@@ -10,6 +10,7 @@ import { Tracker } from '../care/BookingDetail.jsx';
 import { ReadingForm } from '../care/Health.jsx';
 import MapView, { PIN } from '../../components/MapView.jsx';
 import { Async, Badge, Dialog, Field, FormError, StatusBadge } from '../../components/ui.jsx';
+import { PAY_METHODS } from '../../components/MarkPaid.jsx';
 
 /** Streams the professional's GPS position to the booking room while travelling/visiting. */
 function useLocationSharing(active, bookingId) {
@@ -40,7 +41,7 @@ function useLocationSharing(active, bookingId) {
 const EMPTY_RX = { name: '', dosage: '', times: '08:00', durationDays: '', instructions: '' };
 
 function CompleteForm({ booking, onDone }) {
-  const [form, setForm] = useState({ diagnosis: '', treatment: '', advice: '', followUpInDays: '', paymentCollected: false, addToMedications: true });
+  const [form, setForm] = useState({ diagnosis: '', treatment: '', advice: '', followUpInDays: '', paymentCollected: false, paymentMethod: 'cash', addToMedications: true });
   const [rx, setRx] = useState([]);
   const [state, setState] = useState({ pending: false, error: null });
   const fe = state.error?.fieldErrors ?? {};
@@ -70,6 +71,7 @@ function CompleteForm({ booking, onDone }) {
           addToMedications: form.addToMedications,
           followUpInDays: form.followUpInDays ? Number(form.followUpInDays) : undefined,
           paymentCollected: form.paymentCollected,
+          paymentMethod: form.paymentMethod,
         },
       });
       onDone(res);
@@ -129,7 +131,22 @@ function CompleteForm({ booking, onDone }) {
         {due && (
           <label className="check" style={{ alignSelf: 'end', paddingBottom: 12 }}>
             <input type="checkbox" checked={form.paymentCollected} onChange={(e) => setForm((f) => ({ ...f, paymentCollected: e.target.checked }))} />
-            <span>Payment of {inr(booking.price)} collected (UPI / cash)</span>
+            <span>Payment of {inr(booking.price)} collected</span>
+            {form.paymentCollected && (
+              <select
+                className="select"
+                aria-label="How was it paid"
+                value={form.paymentMethod}
+                onChange={(e) => setForm((f) => ({ ...f, paymentMethod: e.target.value }))}
+                style={{ width: 'auto', minHeight: 36, marginLeft: 8 }}
+              >
+                {PAY_METHODS.map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
         )}
       </div>

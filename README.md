@@ -115,7 +115,7 @@ flutter run --dart-define=API_URL=http://10.0.2.2:4000
 npm test
 ```
 
-That command runs **71 API tests** against an in-memory PostgreSQL: auth and access control, nearest-professional matching, the full visit lifecycle, triage, wearable and camera ingestion, alerts and SOS dispatch, medicine and appointment reminders, missed doses, orders and partner routing, partner portals and commissions, Razorpay checkout, signature checks and webhook (Razorpay's API stubbed), Home ICU, voice check-ins, plans, dashboards, and real-time sockets including video-call signalling.
+That command runs **79 API tests** against an in-memory PostgreSQL: auth and access control, nearest-professional matching, the full visit lifecycle, triage, wearable and camera ingestion, alerts and SOS dispatch, medicine and appointment reminders, missed doses, orders and partner routing, partner portals and commissions, Razorpay checkout, signature checks and webhook (Razorpay's API stubbed), cash/UPI payment recording, browser push (encryption and VAPID signing checked, network stubbed), email alerts, files stored in the database, Home ICU, voice check-ins, plans, dashboards, and real-time sockets including video-call signalling.
 
 ```bash
 cd mobile && flutter analyze && flutter test
@@ -135,7 +135,7 @@ Copy `server/.env.example` to `server/.env`. Everything is optional in developme
 | Online payments | Pay by UPI or cash; marked paid by the professional or admin | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` |
 | Video calls across strict NATs | STUN only | `VITE_TURN_URL`, `VITE_TURN_USERNAME`, `VITE_TURN_CREDENTIAL` at client build time |
 
-Deployment to Azure is described in `docs/DEPLOYMENT.md`. `infra/main.bicep` creates the App Service and PostgreSQL, and `.github/workflows/` holds the CI tests and an on-demand deploy. The system design is in `docs/ARCHITECTURE.md`, and **`docs/HANDOVER.md` lists what you need to connect**.
+**To run the pilot for free** (Render + Neon, push and email alerts, cash/UPI payments), follow `docs/FREE_PILOT.md`; `render.yaml` is the one-click config. Deployment to Azure is described in `docs/DEPLOYMENT.md`. `infra/main.bicep` creates the App Service and PostgreSQL, and `.github/workflows/` holds the CI tests and an on-demand deploy. The system design is in `docs/ARCHITECTURE.md`, and **`docs/HANDOVER.md` lists what you need to connect**.
 
 ## Project layout
 

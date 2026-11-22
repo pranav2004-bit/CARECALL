@@ -8,6 +8,7 @@ import { assertPatientAccess, patientWatchers, resolvePatientId } from '../servi
 import { activePlan } from '../services/bookings.js';
 import { findBestProfessional } from '../services/matching.js';
 import { adminIds, notify } from '../services/notify.js';
+import { OfflinePaymentSchema, recordOfflinePayment } from '../services/payments.js';
 import { makeReference } from '../services/util.js';
 
 const router = Router();
@@ -225,10 +226,14 @@ router.post('/subscriptions/:id/cancel', async (req, res) => {
   res.json({ ok: true });
 });
 
-router.post('/subscriptions/:id/mark-paid', requireRole('admin'), async (req, res) => {
-  const sub = await db.one(`UPDATE subscriptions SET payment_status = 'paid' WHERE id = $1 RETURNING *`, [req.params.id]);
-  if (!sub) throw notFound('Subscription not found');
-  res.json({ subscription: sub });
+router.post('/subscriptions/:id/mark-paid', requireRole('admin'), validate(OfflinePaymentSchema), async (req, res) => {
+  await recordOfflinePayment({ kind: 'subscription', refId: req.params.id, method: req.body.method, note: req.body.note, user: req.user });
+  res.json({ subscription: await db.one('SELECT * FROM subscriptions WHERE id = $1', [req.params.id]) });
+});
+
+router.post('/orders/:id/mark-paid', requireRole('admin'), validate(OfflinePaymentSchema), async (req, res) => {
+  await recordOfflinePayment({ kind: 'order', refId: req.params.id, method: req.body.method, note: req.body.note, user: req.user });
+  res.json({ order: await db.one('SELECT id, reference, payment_status FROM orders WHERE id = $1', [req.params.id]) });
 });
 
 // ── Notifications ──

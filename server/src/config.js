@@ -31,6 +31,11 @@ export const config = {
   databaseUrl: env.DATABASE_URL || '',
   dataDir: path.resolve(SERVER_ROOT, env.DATA_DIR || 'data'),
   uploadDir: path.resolve(SERVER_ROOT, env.UPLOAD_DIR || 'uploads'),
+  // 'database' keeps uploaded files in PostgreSQL (survives free hosts that wipe their disk
+  // on restart); 'disk' writes them to uploadDir.
+  fileStorage: env.FILE_STORAGE === 'disk' ? 'disk' : 'database',
+  // Public address of the portal, used for links in emails.
+  publicUrl: (env.PUBLIC_URL || '').replace(/\/$/, ''),
   clientDist: path.resolve(SERVER_ROOT, '..', 'client', 'dist'),
   azureOpenAI: {
     endpoint: env.AZURE_OPENAI_ENDPOINT || '',
@@ -43,6 +48,20 @@ export const config = {
     authToken: env.TWILIO_AUTH_TOKEN || '',
     smsFrom: env.TWILIO_SMS_FROM || '',
     whatsappFrom: env.TWILIO_WHATSAPP_FROM || '',
+  },
+  // Email alerts over any SMTP server (Gmail app password, Brevo, Mailjet, Zoho…).
+  smtp: {
+    host: env.SMTP_HOST || '',
+    port: Number(env.SMTP_PORT || 587),
+    user: env.SMTP_USER || '',
+    pass: env.SMTP_PASS || '',
+    from: env.SMTP_FROM || env.SMTP_USER || '',
+  },
+  // Browser push. Keys are generated and stored in the database when not set here.
+  vapid: {
+    publicKey: env.VAPID_PUBLIC_KEY || '',
+    privateKey: env.VAPID_PRIVATE_KEY || '',
+    subject: env.VAPID_SUBJECT || 'mailto:alerts@carecall.local',
   },
   razorpay: {
     keyId: env.RAZORPAY_KEY_ID || '',
@@ -59,5 +78,7 @@ export const azureOpenAIConfigured = () =>
   Boolean(config.azureOpenAI.endpoint && config.azureOpenAI.apiKey && config.azureOpenAI.deployment);
 
 export const twilioConfigured = () => Boolean(config.twilio.accountSid && config.twilio.authToken);
+
+export const smtpConfigured = () => Boolean(config.smtp.host && config.smtp.from);
 
 export const razorpayConfigured = () => Boolean(config.razorpay.keyId && config.razorpay.keySecret);

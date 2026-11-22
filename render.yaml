@@ -1,0 +1,46 @@
+# Free pilot hosting on Render (https://render.com) with a free Neon PostgreSQL database.
+# In Render: New → Blueprint → pick this repository. Render asks for the values marked
+# `sync: false`. Full steps: docs/FREE_PILOT.md.
+services:
+  - type: web
+    name: carecall
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --prefix server --omit=dev && npm ci --prefix client && npm run build --prefix client
+    startCommand: npm start --prefix server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: JWT_SECRET
+        generateValue: true
+      # Neon connection string, e.g. postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # The address Render gives the service, e.g. https://carecall.onrender.com
+      - key: PUBLIC_URL
+        sync: false
+      # First admin account, created on the first start. Remove ADMIN_PASSWORD afterwards.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Free hosts wipe the disk on restart, so uploads are kept in the database.
+      - key: FILE_STORAGE
+        value: database
+      - key: SEED_DEMO
+        value: 'false'
+      # Optional free email alerts (Gmail app password or Brevo free SMTP).
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: '587'
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false

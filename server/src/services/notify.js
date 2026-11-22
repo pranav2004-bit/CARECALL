@@ -1,5 +1,7 @@
 import { config, twilioConfigured } from '../config.js';
 import { db } from '../db/index.js';
+import { sendEmail } from './email.js';
+import { sendPush } from './push.js';
 import { emitToUser } from './realtime.js';
 
 /** Normalises Indian mobile numbers to E.164 (+91XXXXXXXXXX); leaves other E.164 numbers alone. */
@@ -69,19 +71,24 @@ export async function sendExternal({ userId, phone, channel, body }) {
 }
 
 /**
- * In-app notification (persisted + pushed live over Socket.IO), optionally fanned out
- * to SMS / WhatsApp / voice for urgent events.
+ * In-app notification (persisted + pushed live over Socket.IO) plus a browser push to every
+ * device the person enabled. Urgent events (sms / whatsapp / voice requested) and explicit
+ * email requests also go out by email, and by SMS / WhatsApp / voice when Twilio is set up.
+ * Email and push are free and sent in the background, so a slow mail server never delays an SOS.
  */
 export async function notify(userIds, { kind, title, body, link = null }, channels = {}) {
   const ids = [...new Set(userIds.filter(Boolean))];
+  const urgent = Boolean(channels.sms || channels.whatsapp || channels.voice);
   for (const userId of ids) {
     const row = await db.one(
       `INSERT INTO notifications (user_id, kind, title, body, link) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
       [userId, kind, title, body, link],
     );
     emitToUser(userId, 'notification', row);
-    if (channels.sms || channels.whatsapp || channels.voice) {
-      const user = await db.one('SELECT phone FROM users WHERE id = $1', [userId]);
+    background(sendPush(userId, { title, body, link, urgent, tag: `${kind}-${row.id}` }));
+    if (urgent || channels.email) {
+      const user = await db.one('SELECT phone, email FROM users WHERE id = $1', [userId]);
+      background(sendEmail({ userId, to: user?.email, subject: `CareCall: ${title}`, title, body, link }));
       const text = `CareCall: ${title}. ${body}`;
       if (channels.sms) await sendExternal({ userId, phone: user?.phone, channel: 'sms', body: text });
       if (channels.whatsapp) await sendExternal({ userId, phone: user?.phone, channel: 'whatsapp', body: text });
@@ -89,6 +96,16 @@ export async function notify(userIds, { kind, title, body, link = null }, channe
     }
   }
 }
+
+/** Background sends are tracked so tests and shutdown can wait for them. */
+const pending = new Set();
+function background(promise) {
+  const p = Promise.resolve(promise)
+    .catch((err) => console.error('[notify] background send failed:', err.message))
+    .finally(() => pending.delete(p));
+  pending.add(p);
+}
+export const settleBackgroundSends = () => Promise.all([...pending]);
 
 export async function adminIds() {
   return (await db.many(`SELECT id FROM users WHERE role = 'admin'`)).map((r) => r.id);

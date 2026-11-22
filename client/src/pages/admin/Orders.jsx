@@ -2,6 +2,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { api } from '../../lib/api.js';
 import { fmtDateTime, inr } from '../../lib/format.js';
 import { useApi, useDocumentTitle } from '../../lib/hooks.js';
+import MarkPaid from '../../components/MarkPaid.jsx';
 import { Async, Badge, Empty, PageHead, StatusBadge } from '../../components/ui.jsx';
 
 const NEXT = {
@@ -21,6 +22,15 @@ export default function Orders() {
       state.reload();
     } catch (err) {
       toast('Could not update', { body: err.message, tone: 'danger' });
+    }
+  };
+  const markPaid = async (o, method) => {
+    try {
+      await api(`/orders/${o.id}/mark-paid`, { method: 'POST', body: { method } });
+      toast(`Order ${o.reference} marked as paid`);
+      state.reload();
+    } catch (err) {
+      toast('Could not record the payment', { body: err.message, tone: 'danger' });
     }
   };
   return (
@@ -65,7 +75,10 @@ export default function Orders() {
                             </a>
                           )}
                         </td>
-                        <td className="right num">{inr(o.total)}</td>
+                        <td className="right num">
+                          {inr(o.total)}
+                          <div className="tiny muted">{o.payment_status === 'paid' ? 'paid' : 'due'}</div>
+                        </td>
                         <td>
                           <StatusBadge kind="order" value={o.status} />
                         </td>
@@ -76,6 +89,7 @@ export default function Orders() {
                                 {label}
                               </button>
                             ))}
+                            {o.payment_status !== 'paid' && o.status !== 'cancelled' && <MarkPaid onPaid={(method) => markPaid(o, method)} />}
                           </div>
                         </td>
                       </tr>

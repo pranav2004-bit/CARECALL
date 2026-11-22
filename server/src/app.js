@@ -19,6 +19,7 @@ import icuRoutes from './routes/icu.js';
 import familyRoutes from './routes/family.js';
 import healthRoutes from './routes/health.js';
 import professionalRoutes from './routes/professional.js';
+import pushRoutes from './routes/push.js';
 import recordRoutes from './routes/records.js';
 import triageRoutes from './routes/triage.js';
 
@@ -69,6 +70,7 @@ export function createApp() {
   app.use('/api/admin/partners', adminPartnerRouter);
   app.use('/api/admin', adminRoutes);
   app.use('/api/payments', paymentRoutes);
+  app.use('/api/push', pushRoutes);
   app.use('/api', healthRoutes);
   app.use('/api', recordRoutes);
   app.use('/api', familyRoutes);

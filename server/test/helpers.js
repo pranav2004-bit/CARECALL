@@ -6,7 +6,7 @@ process.env.JWT_SECRET = 'test-secret';
 // Keep test uploads out of the development uploads folder.
 process.env.UPLOAD_DIR = path.join(os.tmpdir(), 'carecall-test-uploads');
 // Make sure no real provider is called from tests.
-for (const k of ['AZURE_OPENAI_ENDPOINT', 'AZURE_OPENAI_API_KEY', 'AZURE_OPENAI_DEPLOYMENT', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'DATABASE_URL']) {
+for (const k of ['AZURE_OPENAI_ENDPOINT', 'AZURE_OPENAI_API_KEY', 'AZURE_OPENAI_DEPLOYMENT', 'TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'DATABASE_URL', 'SMTP_HOST', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY']) {
   process.env[k] = '';
 }
 
@@ -14,6 +14,7 @@ const { default: request } = await import('supertest');
 const { createApp } = await import('../src/app.js');
 const { initDb, closeDb, db } = await import('../src/db/index.js');
 const { seedCatalog } = await import('../src/db/seed.js');
+const { settleBackgroundSends } = await import('../src/services/notify.js');
 
 export { db, request };
 
@@ -28,6 +29,7 @@ export async function setup() {
 }
 
 export async function teardown() {
+  await settleBackgroundSends();
   await closeDb();
 }
 
