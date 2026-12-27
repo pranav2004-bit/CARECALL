@@ -28,7 +28,9 @@ export function SocketProvider({ children }) {
     api('/notifications')
       .then((d) => setUnread(d.unread))
       .catch(() => {});
-    const s = io({ path: '/socket.io', withCredentials: true, transports: ['websocket', 'polling'] });
+    // Empty string connects to the page's own origin (local dev, or the Render monolith);
+    // VITE_API_URL points it at a separately-hosted API (e.g. the web app on Vercel).
+    const s = io(import.meta.env.VITE_API_URL || '', { path: '/socket.io', withCredentials: true, transports: ['websocket', 'polling'] });
     s.on('connect', () => setConnected(true));
     s.on('disconnect', () => setConnected(false));
     s.on('notification', (n) => {

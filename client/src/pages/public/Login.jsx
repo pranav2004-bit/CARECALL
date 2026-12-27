@@ -1,34 +1,26 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { homeFor, useAuth } from '../../context/AuthContext.jsx';
 import { useDocumentTitle } from '../../lib/hooks.js';
 import { Field, FormError, Logo } from '../../components/ui.jsx';
-
-// Demo accounts exist only when the server loaded its demo dataset (see server/src/db/seed.js).
-const SHOW_DEMO = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO === 'true';
-const DEMO = [
-  { email: 'kamala@carecall.demo', who: 'Kamala Iyer', role: 'Patient, 75' },
-  { email: 'arjun@carecall.demo', who: 'Arjun Iyer', role: 'Son, in Dubai' },
-  { email: 'suresh@carecall.demo', who: 'Dr. Suresh Kumar', role: 'Geriatric doctor' },
-  { email: 'deepa@carecall.demo', who: 'Deepa Srinivas', role: 'Nurse · care manager' },
-  { email: 'swift@carecall.demo', who: 'Swift Ambulance', role: 'Ambulance provider' },
-  { email: 'admin@carecall.demo', who: 'Operations Desk', role: 'Admin' },
-  { email: 'lab@carecall.demo', who: 'Greenleaf Diagnostics', role: 'Partner lab' },
-  { email: 'pharmacy@carecall.demo', who: 'Tulsi Pharmacy', role: 'Partner pharmacy' },
-  { email: 'corporate@carecall.demo', who: 'Northstar Technologies', role: 'Corporate wellness' },
-  { email: 'insurer@carecall.demo', who: 'Banyan Health Insurance', role: 'Insurer' },
-];
-const DEMO_PASSWORD = 'CareCall@2026';
 
 export function AuthLayout({ children, quote }) {
   return (
     <div className="auth">
       <div className="auth-panel">
-        <Logo to="/" />
+        <div className="row between">
+          <Logo to="/" />
+          <Link to="/" className="btn ghost sm">
+            <ArrowLeft size={18} /> Back to home
+          </Link>
+        </div>
         <div className="auth-form">{children}</div>
       </div>
       <aside className="auth-aside" aria-hidden="true">
+        <div className="auth-aside-photo">
+          <img src="/images/auth-home-visit.jpg" alt="" />
+        </div>
         <blockquote>{quote}</blockquote>
         <p style={{ color: '#c9d8d3', maxWidth: '40ch' }}>Doctors, nurses, physiotherapy, diagnostics and caregivers at home — with family kept in the loop.</p>
       </aside>
@@ -60,7 +52,7 @@ export default function Login() {
   const fieldErrors = state.error?.fieldErrors ?? {};
 
   return (
-    <AuthLayout quote="“The doctor came home, and I could see the notes from Dubai before she had even left.”">
+    <AuthLayout quote="“The nurse messaged the moment she arrived, and again the moment she left. I always know what's happening.”">
       <div className="stack" style={{ '--gap': '24px' }}>
         <div>
           <h1>Welcome back</h1>
@@ -87,24 +79,6 @@ export default function Login() {
             {state.pending && <span className="spinner" />} Sign in
           </button>
         </form>
-
-        {SHOW_DEMO && (
-          <div className="stack" style={{ '--gap': '10px' }}>
-            <div className="row between">
-              <strong className="small">Demo accounts</strong>
-              <span className="tiny muted">Password: {DEMO_PASSWORD}</span>
-            </div>
-            <div className="demo-accounts">
-              {DEMO.map((d) => (
-                <button key={d.email} type="button" onClick={() => submit(null, { email: d.email, password: DEMO_PASSWORD })} disabled={state.pending}>
-                  <strong>{d.who}</strong>
-                  <span>{d.role}</span>
-                </button>
-              ))}
-            </div>
-            <p className="tiny muted">These accounts and their history come from the demo seed data, not real people.</p>
-          </div>
-        )}
       </div>
     </AuthLayout>
   );

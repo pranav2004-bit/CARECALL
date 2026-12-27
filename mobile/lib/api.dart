@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 ///   flutter run --dart-define=API_URL=https://carecall.example.com
 /// The default suits a web build or iOS simulator talking to a local server;
 /// on an Android emulator use http://10.0.2.2:4000.
-const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://localhost:4000');
+const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.38.211.168:4000');
 
 /// The web portal, opened for video calls, online payment and document uploads. In
 /// production the API serves the portal, so this defaults to the API's address.

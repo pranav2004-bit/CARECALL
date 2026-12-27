@@ -10,3 +10,6 @@ server/.env
 server/data-prod-check/
 server/uploads-prod-check/
 mobile/build/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/.gradle/

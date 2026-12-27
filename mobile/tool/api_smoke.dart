@@ -26,7 +26,7 @@ Future<void> main(List<String> args) async {
   // ── Patient app ──
   final patient = ApiClient(baseUrl: base);
   await check('patient login (Bearer token)', () async {
-    final r = await patient.post('/auth/login', {'email': 'kamala@carecall.demo', 'password': 'CareCall@2026'});
+    final r = await patient.post('/auth/login', {'email': 'kamala@gmail.com', 'password': 'CareCall@2026'});
     patient.token = r['token'] as String;
     expect(r['user']['role'] == 'patient', 'role');
   });
@@ -77,7 +77,7 @@ Future<void> main(List<String> args) async {
   });
   await check('bad credentials raise ApiException', () async {
     try {
-      await ApiClient(baseUrl: base).post('/auth/login', {'email': 'kamala@carecall.demo', 'password': 'wrong'});
+      await ApiClient(baseUrl: base).post('/auth/login', {'email': 'kamala@gmail.com', 'password': 'wrong'});
       throw StateError('no exception');
     } on ApiException catch (e) {
       expect(e.status == 401, 'status ${e.status}');
@@ -88,7 +88,7 @@ Future<void> main(List<String> args) async {
   final pro = ApiClient(baseUrl: base);
   String? visitId;
   await check('caregiver login + schedule', () async {
-    final r = await pro.post('/auth/login', {'email': 'lakshmamma@carecall.demo', 'password': 'CareCall@2026'});
+    final r = await pro.post('/auth/login', {'email': 'lakshmamma@gmail.com', 'password': 'CareCall@2026'});
     pro.token = r['token'] as String;
     final s = await pro.get('/pro/schedule');
     final recs = await pro.get('/pro/recommendations');

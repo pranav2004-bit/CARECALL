@@ -14,7 +14,9 @@ export function signToken(user) {
 export function sessionCookieOptions() {
   return {
     httpOnly: true,
-    sameSite: 'lax',
+    // 'none' lets the cookie travel when the web app is hosted on a different origin
+    // than the API (e.g. Vercel + Render); it requires Secure, which production has.
+    sameSite: config.isProduction ? 'none' : 'lax',
     secure: config.isProduction,
     maxAge: config.jwtTtlHours * 3600 * 1000,
     path: '/',

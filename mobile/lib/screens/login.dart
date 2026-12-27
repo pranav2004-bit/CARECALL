@@ -16,17 +16,19 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  late final _server = TextEditingController(text: widget.session.api.baseUrl);
-  bool _showServer = false;
   bool _busy = false;
   bool _obscure = true;
   String? _error;
+
+  // The mobile app only serves these two roles; the backend returns 'professional'
+  // for every caregiver account (nurse, doctor, driver, etc.).
+  String _selectedRole = 'patient';
+  static const _roleLabels = {'patient': 'Patient', 'professional': 'Caregiver'};
 
   @override
   void dispose() {
     _email.dispose();
     _password.dispose();
-    _server.dispose();
     super.dispose();
   }
 
@@ -36,10 +38,13 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      if (_showServer && ApiClient.normaliseServer(_server.text) != widget.session.api.baseUrl) {
-        await widget.session.setServer(_server.text);
-      }
       await widget.session.signIn(_email.text, _password.text);
+      if (widget.session.role != _selectedRole) {
+        final actual = _roleLabels[widget.session.role] ?? widget.session.role;
+        await widget.session.signOut();
+        setState(() => _error = 'This account is a $actual account. Select "$actual" above and sign in again.');
+        return;
+      }
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } finally {
@@ -66,6 +71,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
                     const Text('Sign in to your CareCall patient or caregiver app.', style: TextStyle(color: CareColors.ink3)),
                     const SizedBox(height: 28),
+                    DropdownButtonFormField<String>(
+                      initialValue: _selectedRole,
+                      isExpanded: true,
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                      decoration: const InputDecoration(labelText: 'I am signing in as'),
+                      items: _roleLabels.entries
+                          .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis)))
+                          .toList(),
+                      onChanged: (v) => setState(() => _selectedRole = v ?? _selectedRole),
+                    ),
+                    const SizedBox(height: 14),
                     TextField(
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
@@ -101,23 +117,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _busy ? null : _submit,
                       child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)) : const Text('Sign in'),
                     ),
-                    const SizedBox(height: 12),
-                    if (_showServer)
-                      TextField(
-                        controller: _server,
-                        keyboardType: TextInputType.url,
-                        autocorrect: false,
-                        decoration: const InputDecoration(labelText: 'Server address', helperText: 'Given to you by the CareCall team, e.g. carecall.onrender.com'),
-                      )
-                    else
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: () => setState(() => _showServer = true),
-                          icon: const Icon(Icons.dns_outlined, size: 18),
-                          label: Text('Server: ${Uri.tryParse(widget.session.api.baseUrl)?.host ?? widget.session.api.baseUrl}'),
-                        ),
-                      ),
                     const SizedBox(height: 24),
                     const Text(
                       'New here? Create your account on the CareCall website — family members and the operations team also use the web portal.',

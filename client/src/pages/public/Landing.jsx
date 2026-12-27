@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -14,6 +14,7 @@ import {
   HeartHandshake,
   HeartPulse,
   Pill,
+  Plus,
   ShieldCheck,
   Siren,
   Sparkles,
@@ -29,16 +30,31 @@ import { Field, FormError, Logo, Skeleton } from '../../components/ui.jsx';
 
 const CATEGORY_ICON = { doctor: Stethoscope, nursing: HandHeart, diagnostics: FlaskConical, physio: Activity, senior_living: HeartHandshake, icu: BedDouble };
 
-const WORKFLOW = [
-  ['You request care', 'Describe the problem or pick a service — by app, web or a family member from anywhere.'],
-  ['AI reviews symptoms', 'Urgency is assessed in seconds and red-flag symptoms escalate straight to emergency.'],
-  ['Nearest professional assigned', 'The closest verified, available doctor, nurse or therapist is matched automatically.'],
-  ['They visit your home', 'Track them live on the map; they check in by GPS when they arrive.'],
-  ['Diagnosis & treatment', 'Care is given at home, with vitals recorded and prescriptions issued on the spot.'],
-  ['Records updated', 'Visit notes, prescriptions and reports land in one digital health record.'],
-  ['Family notified', 'Children near or abroad get an update the moment the visit ends.'],
-  ['Health monitored', 'Wearables and daily readings feed alerts for falls, heart rate, BP and oxygen.'],
-  ['Follow-up scheduled', 'Follow-ups are booked with the same professional so care stays continuous.'],
+const PHASES = [
+  {
+    title: 'You reach out',
+    steps: [
+      ['You request care', 'Describe the problem or pick a service — by app, web or a family member from anywhere.'],
+      ['AI reviews symptoms', 'Urgency is assessed in seconds and red-flag symptoms escalate straight to emergency.'],
+      ['Nearest professional assigned', 'The closest verified, available doctor, nurse or therapist is matched automatically.'],
+    ],
+  },
+  {
+    title: 'They visit',
+    steps: [
+      ['They visit your home', 'Track them live on the map; they check in by GPS when they arrive.'],
+      ['Diagnosis & treatment', 'Care is given at home, with vitals recorded and prescriptions issued on the spot.'],
+      ['Records updated', 'Visit notes, prescriptions and reports land in one digital health record.'],
+    ],
+  },
+  {
+    title: 'Care continues',
+    steps: [
+      ['Family notified', 'Children near or abroad get an update the moment the visit ends.'],
+      ['Health monitored', 'Wearables and daily readings feed alerts for falls, heart rate, BP and oxygen.'],
+      ['Follow-up scheduled', 'Follow-ups are booked with the same professional so care stays continuous.'],
+    ],
+  },
 ];
 
 const AI = [
@@ -48,6 +64,31 @@ const AI = [
   { icon: Pill, title: 'Medicine reminders', text: 'Reminders by app, SMS, WhatsApp or a voice call. Missed doses are flagged to family after an hour.' },
   { icon: Siren, title: 'Emergency alerts', text: 'A panic button, abnormal vitals or a fall alert family, the care manager and the ambulance desk at once.' },
   { icon: Video, title: 'Video consultations', text: 'See a doctor from the sofa — private, peer-to-peer video calls right in the browser.' },
+];
+
+const COMPARE = [
+  ['Who shows up', 'A different doctor almost every time', 'Whoever answered the ad', 'The same verified care manager, visit after visit'],
+  ['Verification', 'Credentialed, but a stranger to your parent', 'No way to independently check', 'ID, licence and background verified before day one'],
+  ['Getting seen', 'Book ahead, then travel while unwell', 'Depends who is free that day', 'Priority home visit in about 3 hours'],
+  ['What family sees', 'Nothing, until you think to call', 'A phone call, if someone remembers', 'An update the moment the visit ends, wherever you live'],
+  ['Between visits', 'No one is watching', 'No one is watching', 'Vitals, medicines and falls monitored daily, with alerts'],
+  ['What it costs', 'Per visit, plus travel and time off work', 'Negotiated case by case, little transparency', 'One transparent monthly plan, or pay per visit'],
+];
+
+const VETTING = [
+  ['Identity & credentials checked', 'Government ID and medical or nursing licence verified directly against the issuing body before anyone is approved.'],
+  ['Background verified', 'Police verification and reference checks are completed before a professional ever visits a home.'],
+  ['Trained in person', 'Onboarded on CareCall’s visit protocol, emergency escalation and working with elderly patients — not just a form to sign.'],
+  ['Rated after every visit', 'GPS check-in on arrival, a family rating after each visit, and repeated concerns mean suspension pending review.'],
+];
+
+const FAQS = [
+  ['Is it safe to let someone into my parent’s home?', 'Every professional on CareCall is identity, credential and background verified before they’re approved — see exactly how, above. You also get their name and photo before the visit, and a GPS check-in the moment they arrive.'],
+  ['What happens in a real emergency?', 'The in-app SOS alerts your family, the care manager and our ambulance partners at the same time. For a life-threatening emergency, always call 108 or 112 directly — CareCall’s triage supports a clinician’s judgement, it never replaces it.'],
+  ['What if the professional doesn’t show up?', 'You can track them live on the map from the moment they’re assigned. If a visit is missed, we reassign the nearest available professional immediately, and the visit isn’t charged.'],
+  ['How is this different from hiring a nurse myself?', 'You get continuity — the same care manager, not a stranger each time — verification you can actually see, a digital record of every visit, and family updates the moment something changes, not just whenever someone remembers to call.'],
+  ['Is my parent’s health data private?', 'Health records are encrypted and visible only to your parent and the family members they explicitly approve. The full commitment is in our Privacy Policy.'],
+  ['What does it actually cost?', 'Every service is priced upfront before you book — see Services at home, above. Care plans bundle visits into one transparent monthly price with no hidden charges.'],
 ];
 
 const PARTNERS = [
@@ -60,8 +101,14 @@ const PARTNERS = [
 function HeroVisual() {
   return (
     <div className="hero-visual" aria-hidden="true">
-      <div className="backdrop" />
-      <div className="float" style={{ top: 0, left: 0, width: 270 }}>
+      <div className="backdrop">
+        <img
+          className="hero-photo"
+          src="/images/hero-home-visit.jpg"
+          alt="A nurse checking an elderly patient's blood pressure at home"
+        />
+      </div>
+      <div className="float" style={{ top: 10, left: 0, width: 270 }}>
         <div className="row" style={{ '--gap': '10px' }}>
           <div className="icon-tile">
             <Stethoscope size={20} />
@@ -75,31 +122,7 @@ function HeroVisual() {
           <span style={{ width: '72%' }} />
         </div>
       </div>
-      <div className="float" style={{ top: 132, right: 0, width: 250 }}>
-        <div className="tiny muted">Blood pressure · this week</div>
-        <div className="row between" style={{ marginTop: 4 }}>
-          <span className="display" style={{ fontSize: '1.9rem' }}>
-            128<span className="muted" style={{ fontSize: '1.1rem' }}>/82</span>
-          </span>
-          <span className="badge ok dot">Healthy</span>
-        </div>
-        <svg viewBox="0 0 220 44" width="100%" height="44" style={{ marginTop: 6 }}>
-          <path d="M2 30 L30 26 L58 32 L86 22 L114 24 L142 18 L170 21 L198 16 L218 18" fill="none" stroke="var(--brand)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </div>
-      <div className="float" style={{ top: 268, left: 18, width: 280 }}>
-        <div className="row" style={{ '--gap': '10px' }}>
-          <div className="icon-tile accent">
-            <Pill size={20} />
-          </div>
-          <div className="grow">
-            <div className="strong">Metformin 500 mg</div>
-            <div className="tiny muted">Reminder sent by WhatsApp · 8:30 AM</div>
-          </div>
-          <CheckCircle2 size={24} color="var(--ok)" />
-        </div>
-      </div>
-      <div className="float" style={{ bottom: 6, right: 26, width: 240 }}>
+      <div className="float" style={{ bottom: 36, right: 16, width: 250 }}>
         <div className="row" style={{ '--gap': '10px' }}>
           <div className="icon-tile info">
             <BellRing size={20} />
@@ -364,6 +387,53 @@ export default function Landing() {
           </div>
         </section>
 
+        <section className="section">
+          <div className="wrap">
+            <div className="section-head">
+              <div className="eyebrow">The real problem</div>
+              <h2 style={{ fontSize: 'clamp(1.8rem, 1.3rem + 2vw, 2.6rem)' }}>“I’m fine” isn’t always true — and you can’t always tell from here.</h2>
+              <p>
+                Parents under-report pain so their children won’t worry. A GP visit here, a lab test there — and no one holding the whole picture together. By the time it
+                reaches a hospital, it’s often an emergency instead of a check-up, and the family finds out last, not first.
+              </p>
+            </div>
+            <div className="quotes">
+              <span>“A fall nobody saw, found out about hours later.”</span>
+              <span>“A blood-pressure tablet, quietly skipped three days running.”</span>
+              <span>“A fever that waited two days to become a hospital visit.”</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="section band">
+          <div className="wrap">
+            <div className="section-head">
+              <div className="eyebrow">Why families choose CareCall</div>
+              <h2 style={{ fontSize: 'clamp(1.8rem, 1.3rem + 2vw, 2.6rem)' }}>Not a hospital queue. Not an unverified stranger.</h2>
+              <p>Here’s what actually changes when care comes to the door, compared with the two ways most families manage it today.</p>
+            </div>
+            <div className="compare">
+              <div className="compare-grid">
+                <div className="ch" aria-hidden="true" />
+                <div className="ch">A hospital or clinic visit</div>
+                <div className="ch">Hiring help on your own</div>
+                <div className="ch featured">CareCall</div>
+                {COMPARE.map(([criterion, hospital, diy, carecall]) => (
+                  <Fragment key={criterion}>
+                    <div className="criterion">{criterion}</div>
+                    <div className="cell">{hospital}</div>
+                    <div className="cell">{diy}</div>
+                    <div className="cell featured">
+                      <Check size={16} color="var(--ok)" />
+                      {carecall}
+                    </div>
+                  </Fragment>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         <Services />
 
         <section id="how" className="section ink">
@@ -371,16 +441,27 @@ export default function Landing() {
             <div className="section-head">
               <div className="eyebrow">How it works</div>
               <h2 style={{ fontSize: 'clamp(1.8rem, 1.3rem + 2vw, 2.6rem)' }}>From “something’s not right” to follow-up care.</h2>
-              <p>Every request runs through the same nine steps, so nothing falls between a visit and the next.</p>
+              <p>Every request moves through the same three phases, so nothing falls between a visit and the next.</p>
             </div>
-            <ol className="flow" style={{ padding: 0, margin: 0 }}>
-              {WORKFLOW.map(([title, text]) => (
-                <li key={title}>
-                  <strong>{title}</strong>
-                  <span>{text}</span>
-                </li>
+            <div className="phases">
+              {PHASES.map((phase) => (
+                <div className="phase" key={phase.title}>
+                  <div className="phase-head">
+                    <h3>{phase.title}</h3>
+                  </div>
+                  <ol className="flow single" style={{ padding: 0, margin: 0 }}>
+                    {phase.steps.map(([title, text]) => (
+                      <li key={title}>
+                        <div>
+                          <strong>{title}</strong>
+                          <span>{text}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               ))}
-            </ol>
+            </div>
           </div>
         </section>
 
@@ -405,7 +486,25 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="section band tight">
+        <section className="section band">
+          <div className="wrap">
+            <div className="section-head">
+              <div className="eyebrow">Who’s coming to the door</div>
+              <h2 style={{ fontSize: 'clamp(1.8rem, 1.3rem + 2vw, 2.6rem)' }}>Every professional is verified before they ever visit a home.</h2>
+              <p>The single biggest worry families tell us about is trust. This is exactly how we earn it, every time.</p>
+            </div>
+            <div className="vet-steps">
+              {VETTING.map(([title, text]) => (
+                <div className="vet-step" key={title}>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section tight">
           <div className="wrap grid cols-2" style={{ alignItems: 'center', '--gap': '48px' }}>
             <div>
               <div className="section-head" style={{ marginBottom: 20 }}>
@@ -494,7 +593,40 @@ export default function Landing() {
           </div>
         </section>
 
-        <section id="partners" className="section band">
+        <section className="section tight">
+          <div className="wrap">
+            <div className="callout brand" style={{ maxWidth: 760, margin: '0 auto' }}>
+              <HeartHandshake size={22} />
+              <div>
+                <strong>A note on where we are today.</strong> CareCall is a new, hands-on pilot — right now live in Bengaluru and Hyderabad, not a large anonymous platform
+                yet. That means our own team personally reviews every professional who joins, and checks in on every new family directly. We’d rather grow slowly and keep
+                that trust than scale fast and lose it.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="section band">
+          <div className="wrap">
+            <div className="section-head">
+              <div className="eyebrow">Before you decide</div>
+              <h2 style={{ fontSize: 'clamp(1.8rem, 1.3rem + 2vw, 2.6rem)' }}>Questions families ask us first.</h2>
+            </div>
+            <div className="faq-list">
+              {FAQS.map(([q, a]) => (
+                <details className="faq-item" key={q}>
+                  <summary>
+                    {q}
+                    <Plus size={18} className="chev" />
+                  </summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="partners" className="section">
           <div className="wrap grid cols-2" style={{ '--gap': '48px', alignItems: 'start' }}>
             <div>
               <div className="section-head" style={{ marginBottom: 24 }}>

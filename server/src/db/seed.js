@@ -2,7 +2,7 @@
  * Seeding.
  *  - Catalogue (services, plans, products) is always ensured — it is reference data.
  *  - A demo dataset (accounts, 30–150 days of history) is loaded into an EMPTY database in
- *    development (or when SEED_DEMO=true); never by default in production. Every demo account uses the @carecall.demo domain so it is easy to
+ *    development (or when SEED_DEMO=true); never by default in production. Every demo account uses the @gmail.com domain so it is easy to
  *    identify and purge. Run `npm run seed -- --reset` to wipe and rebuild the local database.
  */
 import fs from 'node:fs';
@@ -231,25 +231,25 @@ export async function seedDemo() {
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const ids = {};
 
-  ids.admin = (await insertUser({ role: 'admin', name: 'Operations Desk', email: 'admin@carecall.demo', phone: '8041230000', city: 'Bengaluru', address: 'CareCall HQ, Koramangala', lat: 12.9352, lng: 77.6245, createdDaysAgo: 400 }, hash)).id;
+  ids.admin = (await insertUser({ role: 'admin', name: 'Operations Desk', email: 'admin@gmail.com', phone: '8041230000', city: 'Bengaluru', address: 'CareCall HQ, Koramangala', lat: 12.9352, lng: 77.6245, createdDaysAgo: 400 }, hash)).id;
 
   // Fictional partner organisations, each with a portal login (password as other demo accounts).
   const orgIds = {};
   for (const o of PARTNERS) {
     const org = await db.one(
       `INSERT INTO organisations (kind, name, contact_email, phone, city, commission_pct, created_at) VALUES ($1,$2,$3,$4,$5,$6, now() - interval '200 days') RETURNING id`,
-      [o.kind, o.name, `${o.login}@carecall.demo`, o.phone, o.city, o.commission],
+      [o.kind, o.name, `${o.login}@gmail.com`, o.phone, o.city, o.commission],
     );
     orgIds[o.key] = org.id;
     await db.query(
       `INSERT INTO users (role, name, email, phone, password_hash, city, org_id, created_at) VALUES ('partner',$1,$2,$3,$4,$5,$6, now() - interval '200 days')`,
-      [o.contact, `${o.login}@carecall.demo`, o.phone, hash, o.city, org.id],
+      [o.contact, `${o.login}@gmail.com`, o.phone, hash, o.city, org.id],
     );
   }
 
   for (const p of PROFESSIONALS) {
     const place = PLACES[p.place];
-    const email = `${p.key}@carecall.demo`;
+    const email = `${p.key}@gmail.com`;
     const { id } = await insertUser({ role: 'professional', name: p.name, email, phone: p.phone, city: place.city, address: place.area, lat: place.lat + jitter(0.01), lng: place.lng + jitter(0.01), createdDaysAgo: p.unverified ? 2 : 300 }, hash);
     ids[p.key] = id;
     await db.query(
@@ -264,7 +264,7 @@ export async function seedDemo() {
 
   for (const p of PATIENTS) {
     const place = PLACES[p.place];
-    const { id } = await insertUser({ role: 'patient', name: p.name, email: `${p.key}@carecall.demo`, phone: p.phone, city: place.city, address: `${p.house}, ${place.area}, ${place.city}`, lat: place.lat, lng: place.lng, createdDaysAgo: 180 }, hash);
+    const { id } = await insertUser({ role: 'patient', name: p.name, email: `${p.key}@gmail.com`, phone: p.phone, city: place.city, address: `${p.house}, ${place.area}, ${place.city}`, lat: place.lat, lng: place.lng, createdDaysAgo: 180 }, hash);
     ids[p.key] = id;
     await db.query(
       `INSERT INTO patient_profiles (user_id, date_of_birth, gender, blood_group, conditions, allergies, emergency_contact, mobility, reminder_channels, family_code, care_manager_id)
@@ -290,7 +290,7 @@ export async function seedDemo() {
   );
 
   for (const f of FAMILY) {
-    const { id } = await insertUser({ role: 'family', name: f.name, email: `${f.email}@carecall.demo`, phone: f.phone, city: f.city, address: null, lat: null, lng: null, createdDaysAgo: 170 }, hash);
+    const { id } = await insertUser({ role: 'family', name: f.name, email: `${f.email}@gmail.com`, phone: f.phone, city: f.city, address: null, lat: null, lng: null, createdDaysAgo: 170 }, hash);
     ids[f.key] = id;
     await db.query(`INSERT INTO family_links (family_id, patient_id, relation, created_at) VALUES ($1,$2,$3, now() - interval '160 days')`, [id, ids[f.patient], f.relation]);
     await db.query(`UPDATE patient_profiles SET emergency_contact = $1 WHERE user_id = $2 AND emergency_contact IS NULL`, [`${f.name} (${f.relation}) ${f.phone}`, ids[f.patient]]);
@@ -531,7 +531,7 @@ export async function seedIfEmpty() {
   if (users.n === 0 && wantDemo && !config.isTest) {
     console.log('Empty database — loading demo data (set SEED_DEMO=false to skip)…');
     await seedDemo();
-    console.log(`Demo data ready. Sign in with any *@carecall.demo account, password: ${DEMO_PASSWORD}`);
+    console.log(`Demo data ready. Sign in with any *@gmail.com account, password: ${DEMO_PASSWORD}`);
   }
   if (!config.isTest) await ensureBootstrapAdmin();
 }

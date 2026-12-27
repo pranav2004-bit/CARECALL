@@ -1,3 +1,8 @@
+// Empty when the web app is served by the same origin as the API (local dev via the
+// Vite proxy, or the Render monolith). Set at build time for a split deployment
+// (e.g. the web app on Vercel talking to the API on Render).
+const API_BASE = import.meta.env.VITE_API_URL || '';
+
 export class ApiError extends Error {
   constructor(status, message, details = []) {
     super(message);
@@ -25,7 +30,7 @@ export async function api(path, { method = 'GET', body, form, signal } = {}) {
   }
   let res;
   try {
-    res = await fetch(`/api${path}`, init);
+    res = await fetch(`${API_BASE}/api${path}`, init);
   } catch (err) {
     if (err.name === 'AbortError') throw err;
     throw new ApiError(0, 'Cannot reach CareCall right now. Check your internet connection and try again.');

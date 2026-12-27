@@ -88,7 +88,7 @@ export default function Register() {
 
   if (!role) {
     return (
-      <AuthLayout quote="“We booked a nurse for Appa’s dressing in five minutes — from another time zone.”">
+      <AuthLayout quote="“We needed a nurse that evening, not next week. Someone was at the door in twenty minutes.”">
         <div className="stack" style={{ '--gap': '24px' }}>
           <div>
             <h1>Create your account</h1>

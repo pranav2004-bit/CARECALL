@@ -1,13 +1,18 @@
 # Free pilot hosting on Render (https://render.com) with a free Neon PostgreSQL database.
 # In Render: New → Blueprint → pick this repository. Render asks for the values marked
 # `sync: false`. Full steps: docs/FREE_PILOT.md.
+#
+# This builds the API only. For the all-in-one deployment where the API also serves the
+# built web app on the same origin, change buildCommand back to:
+#   npm ci --prefix server --omit=dev && npm ci --prefix client && npm run build --prefix client
+# and you can drop CORS_ORIGINS / PUBLIC_URL below (same-origin needs neither).
 services:
   - type: web
     name: carecall
     runtime: node
     plan: free
     region: singapore
-    buildCommand: npm ci --prefix server --omit=dev && npm ci --prefix client && npm run build --prefix client
+    buildCommand: npm ci --prefix server --omit=dev
     startCommand: npm start --prefix server
     healthCheckPath: /api/health
     envVars:
@@ -20,8 +25,13 @@ services:
       # Neon connection string, e.g. postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
       - key: DATABASE_URL
         sync: false
-      # The address Render gives the service, e.g. https://carecall.onrender.com
+      # The web app's address (Vercel), e.g. https://carecall.vercel.app — used for links
+      # in alert emails and must also be listed in CORS_ORIGINS below.
       - key: PUBLIC_URL
+        sync: false
+      # Origins allowed to call this API with credentials. Comma-separated if more than one,
+      # e.g. https://carecall.vercel.app,https://carecall-git-main-you.vercel.app
+      - key: CORS_ORIGINS
         sync: false
       # First admin account, created on the first start. Remove ADMIN_PASSWORD afterwards.
       - key: ADMIN_EMAIL
